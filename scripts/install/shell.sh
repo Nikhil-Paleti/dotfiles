@@ -1,6 +1,7 @@
 # Shell extras: Atuin (history), Starship (prompt), zoxide (z and zi), and suggestions plus
-# syntax highlighting (ble.sh for bash, zsh plugins for zsh). Startup lines are added once, each
-# only when its tool is part of this run (dot install TOOL sets up just that tool's lines).
+# syntax highlighting (ble.sh for bash, zsh plugins for zsh), and the repo's Atuin and Starship
+# configs. They load in new shells from config/shell/init.bash or init.zsh, each only if it is
+# installed; the startup files only source that (scripts/install/startup.sh).
 # shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 install_group 'Shell tools'
 
@@ -55,14 +56,9 @@ else
   chmod -R go-w "$(brew --prefix)/share"
 fi
 
-# Startup lines in the order the tools need, whichever of them this run adds: each goes above
-# the lines that must come after it, so a tool set up later still lands in the right place.
-shell_any=false
-for tool in neovim atuin starship zoxide ble.sh; do ! pkg_wants "$tool" || shell_any=true; done
-[[ "$shell_zsh_plugins" != true ]] || shell_any=true
-if [[ "$shell_any" == true ]]; then
+# The repo's Atuin and Starship configs replace the installed ones.
+if pkg_wants atuin || pkg_wants starship; then
   step 'Shell config'
-  # The repo's Atuin and Starship configs replace the installed ones.
   if pkg_wants atuin; then
     atuin_config_dir="${ATUIN_CONFIG_DIR:-$HOME/.atuin}"
     mkdir -p "$atuin_config_dir"
@@ -73,42 +69,5 @@ if [[ "$shell_any" == true ]]; then
     mkdir -p "$(dirname "$starship_config")"
     cp "$DOTFILES_ROOT/config/starship/starship.toml" "$starship_config"
   fi
-  editor_pattern='^[[:space:]]*(export[[:space:]]+)?EDITOR='
-  # Single quotes: written literally, expanded when the shell starts.
-  # shellcheck disable=SC2016
-  case "$login_shell" in
-    bash)
-      # ble.sh, then Atuin (which hooks into it), Starship, zoxide (its docs want it near the
-      # end), then ble-attach last.
-      ! pkg_wants neovim || rc_add_before "$shell_rc" "$editor_pattern" 'export EDITOR=nvim VISUAL=nvim' 'ble-attach'
-      ! pkg_wants ble.sh || rc_add_before "$shell_rc" 'blesh/ble\.sh' \
-        '[[ $- == *i* && -f "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh" ]] && source -- "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh" --attach=none' \
-        'atuin init bash|starship init bash|zoxide init|ble-attach'
-      ! pkg_wants atuin || rc_add_before "$shell_rc" 'atuin init bash' 'eval "$(atuin init bash)"' 'starship init bash|zoxide init|ble-attach'
-      ! pkg_wants starship || rc_add_before "$shell_rc" 'starship init bash' 'eval "$(starship init bash)"' 'zoxide init|ble-attach'
-      ! pkg_wants zoxide || rc_add_before "$shell_rc" 'zoxide init' 'eval "$(zoxide init bash)"' 'ble-attach'
-      ! pkg_wants ble.sh || rc_add "$shell_rc" 'ble-attach' '[[ ! ${BLE_VERSION-} ]] || ble-attach'
-      ;;
-    zsh)
-      # Completion, suggestions, Atuin (which feeds them), Starship, zoxide (after compinit),
-      # and syntax highlighting last, as its docs require.
-      shell_last='zsh-syntax-highlighting\.zsh'
-      ! pkg_wants neovim || rc_add_before "$shell_rc" "$editor_pattern" 'export EDITOR=nvim VISUAL=nvim' "$shell_last"
-      if [[ "$shell_zsh_plugins" == true ]] || pkg_wants atuin || pkg_wants starship || pkg_wants zoxide; then
-        rc_add_before "$shell_rc" 'compinit' 'autoload -Uz compinit && compinit' \
-          "zsh-autosuggestions\\.zsh|atuin init zsh|starship init zsh|zoxide init|$shell_last"
-        rc_add_before "$shell_rc" 'menu select' "zstyle ':completion:*' menu select" \
-          "zsh-autosuggestions\\.zsh|atuin init zsh|starship init zsh|zoxide init|$shell_last"
-      fi
-      ! pkg_wants zsh-autosuggestions || rc_add_before "$shell_rc" 'zsh-autosuggestions\.zsh' \
-        '[[ -r "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"' \
-        "atuin init zsh|starship init zsh|zoxide init|$shell_last"
-      ! pkg_wants atuin || rc_add_before "$shell_rc" 'atuin init zsh' 'eval "$(atuin init zsh)"' "starship init zsh|zoxide init|$shell_last"
-      ! pkg_wants starship || rc_add_before "$shell_rc" 'starship init zsh' 'eval "$(starship init zsh)"' "zoxide init|$shell_last"
-      ! pkg_wants zoxide || rc_add_before "$shell_rc" 'zoxide init' 'eval "$(zoxide init zsh)"' "$shell_last"
-      ! pkg_wants zsh-syntax-highlighting || rc_add "$shell_rc" "$shell_last" \
-        '[[ -r "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] && source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"'
-      ;;
-  esac
   ok
 fi

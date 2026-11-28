@@ -11,4 +11,6 @@ done
 cp "${ATUIN_CONFIG_DIR:-$HOME/.atuin}/config.toml" "$dest/atuin.toml"
 cp "${STARSHIP_CONFIG:-$config_home/starship.toml}" "$dest/starship.toml"
 cp -R "$config_home/nvim" "$dest/nvim"
+# A rerun that changes nothing backs nothing up.
+ls -A "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/backups" >"$dest/backups.txt" 2>/dev/null || true
 ls -A "$dest"

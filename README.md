@@ -98,8 +98,7 @@ If a change breaks something, revert it on main and run `dot install` again.
 | Formatters | StyLua, shfmt, ShellCheck, Ruff                        |
 
 The list is [packages.txt](packages.txt). A tool already installed another
-way is reused, not upgraded. Startup lines are added
-to `~/.bashrc` or `~/.zshrc` once, and your default shell stays as it is.
+way is reused, not upgraded. Your default shell stays as it is.
 
 ## Neovim
 
@@ -129,6 +128,16 @@ to `~/.bashrc` or `~/.zshrc` once, and your default shell stays as it is.
 - **Prompt:** [Starship][starship], showing the jj change and bookmark in jj
   repos.
 - **Editor:** `jj`, `git` and `gh` open Neovim.
+
+The shell setup lives in [config/shell](config/shell): `init.bash` or
+`init.zsh`, plus `profile.sh` for Homebrew in login shells. Edit it there.
+`dot` adds one line to `~/.bashrc` or `~/.zshrc`, and one to the login
+profile, that sources it. Nothing else in those files is touched. Each tool
+loads only if it's installed.
+
+Lines an older `dot` wrote into those files are taken out on the next
+`dot install`, and the file is backed up to
+`~/.local/state/dotfiles/backups` first.
 
 ## Keyboard layer
 
