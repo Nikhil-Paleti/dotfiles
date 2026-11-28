@@ -1,6 +1,6 @@
 # `dot kb start|stop|restart|status`: the Kanata keyboard layer, on whichever machine runs it. Status
 # asks launchd (Mac) or Windows' task list (WSL) what's running now; it never reads the log.
-# Setup and the macOS approvals stay in dot update.
+# Setup and the macOS approvals stay in dot install.
 # shellcheck disable=SC2154 # kanata_* paths come from scripts/lib/kanata.sh
 source "$DOTFILES_ROOT/scripts/lib/kanata.sh"
 
@@ -25,13 +25,13 @@ dot_kb() {
   esac
 }
 
-# --- Mac: the LaunchDaemon dot update sets up.
+# --- Mac: the LaunchDaemon dot install sets up.
 
 # One line on Kanata as launchd sees it now; returns 0 only when it's running.
 kb_mac_report() {
   local pid code
   if [[ ! -f "$kanata_plist" ]]; then
-    echo 'Kanata is not set up on this Mac. Run dot update in a terminal.'
+    echo 'Kanata is not set up on this Mac. Run dot install in a terminal.'
     return 1
   fi
   if ! kb_loaded "$kanata_label"; then
@@ -48,7 +48,7 @@ kb_mac_report() {
   fi
   code=$(kb_field "$kanata_label" 'last exit code')
   echo "Kanata is loaded but not running${code:+ (last exit code $code)}."
-  echo 'Run dot update in a terminal; it checks the driver and the macOS approvals.'
+  echo 'Run dot install in a terminal; it checks the driver and the macOS approvals.'
   return 1
 }
 

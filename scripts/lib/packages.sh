@@ -10,14 +10,19 @@
 #   pkg_install I       install tool I with its route
 #   pkg_uninstall I     uninstall it with its route
 #   pkg_group_here NAME [NAME] has a tool for this system
-#   install_group NAME  one dot update step: install every missing tool in [NAME]
+#   pkg_select NAME...  dot install NAME: only these tools and what they need (needs:)
+#   pkg_wants NAME      tool NAME is part of this run (every tool, or the ones pkg_select chose)
+#   install_group NAME  one dot install step: install every missing tool in [NAME]
 # shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 pkg_file="$DOTFILES_ROOT/packages.txt"
 # shellcheck disable=SC2034 # the group dot add and dot remove edit (scripts/dot/packages.sh)
 pkg_added_group='Added tools'
 pkg_count=0
-pkg_group=() pkg_name=() pkg_cmd=() pkg_mac=() pkg_linux=() pkg_shell=() pkg_line=()
+pkg_group=() pkg_name=() pkg_cmd=() pkg_mac=() pkg_linux=() pkg_shell=() pkg_needs=() pkg_line=()
 pkg_groups=()
+# Every tool is part of the run unless pkg_select picks some; pkg_want marks those.
+pkg_all=true
+pkg_want=()
 
 # ROUTE is a valid install route on OS (mac or linux).
 pkg_check_route() {
@@ -34,8 +39,9 @@ pkg_check_route() {
 }
 
 pkg_load() {
-  local raw line name cmd mac linux shell extra n=0 group='' header_re='^\[(.+)\]$' at
-  pkg_count=0 pkg_group=() pkg_name=() pkg_cmd=() pkg_mac=() pkg_linux=() pkg_shell=() pkg_line=()
+  local raw line name cmd mac linux shell needs rest word n=0 group='' header_re='^\[(.+)\]$' at i
+  local needs_re='^needs:[A-Za-z0-9@+._-]+(,[A-Za-z0-9@+._-]+)*$'
+  pkg_count=0 pkg_group=() pkg_name=() pkg_cmd=() pkg_mac=() pkg_linux=() pkg_shell=() pkg_needs=() pkg_line=()
   pkg_groups=()
   [[ -r "$pkg_file" ]] || die "Cannot read $pkg_file."
   while IFS= read -r raw || [[ -n "$raw" ]]; do
@@ -50,19 +56,36 @@ pkg_load() {
       pkg_groups+=("$group")
       continue
     fi
-    shell='' extra=''
-    read -r name cmd mac linux shell extra <<<"$line"
+    shell='' needs='' rest=''
+    read -r name cmd mac linux rest <<<"$line"
     [[ -n "$group" ]] || die "$at: put each tool under a [group] line."
-    [[ -n "$linux" && -z "$extra" ]] ||
-      die "$at: expected a tool, its command, how it installs on macOS and on Linux, and optionally bash or zsh."
-    case "${shell:-any}" in any|bash|zsh) ;; *) die "$at: the last column is bash or zsh, not $shell." ;; esac
+    [[ -n "$linux" ]] ||
+      die "$at: expected a tool, its command, how it installs on macOS and on Linux, then optionally bash or zsh and needs:a,b."
+    for word in $rest; do
+      case "$word" in
+        bash|zsh) [[ -z "$shell" ]] || die "$at: give bash or zsh once."; shell=$word ;;
+        needs:*)
+          [[ -z "$needs" && "$word" =~ $needs_re ]] || die "$at: write what it needs once, as needs:a,b."
+          needs=${word#needs:} ;;
+        *) die "$at: after how it installs on Linux, only bash, zsh or needs:a,b can follow, not $word." ;;
+      esac
+    done
     pkg_check_route "$mac" mac || die "$at: $mac is not a way to install on macOS (see the top of packages.txt)."
     pkg_check_route "$linux" linux || die "$at: $linux is not a way to install on Linux (see the top of packages.txt)."
     ! pkg_find "$name" || die "$at: $name is listed twice."
     pkg_group+=("$group") pkg_name+=("$name") pkg_cmd+=("$cmd") pkg_mac+=("$mac") pkg_linux+=("$linux")
-    pkg_shell+=("${shell:-any}") pkg_line+=("$n")
+    pkg_shell+=("${shell:-any}") pkg_needs+=("$needs") pkg_line+=("$n")
     pkg_count=$((pkg_count + 1))
   done <"$pkg_file"
+  for ((i = 0; i < pkg_count; i++)); do pkg_check_needs "$i"; done
+}
+# Each tool that tool I needs is listed too.
+pkg_check_needs() {
+  local need IFS=,
+  for need in ${pkg_needs[$1]}; do
+    [[ "$need" != "${pkg_name[$1]}" ]] || die "packages.txt line ${pkg_line[$1]}: ${pkg_name[$1]} needs itself."
+    pkg_find "$need" || die "packages.txt line ${pkg_line[$1]}: ${pkg_name[$1]} needs $need, which is not listed."
+  done
 }
 
 # shellcheck disable=SC2034 # pkg_i is read by the caller
@@ -72,6 +95,32 @@ pkg_find() {
     if [[ "${pkg_name[i]}" == "$1" ]]; then pkg_i=$i; return 0; fi
   done
   return 1
+}
+
+# Pick tools for this run: each NAME and, in turn, every tool it needs.
+pkg_select() {
+  pkg_all=false
+  local name
+  for name in "$@"; do pkg_mark "$name"; done
+}
+pkg_mark() {
+  local i need IFS=,
+  pkg_find "$1" || die "$1 is not in packages.txt."
+  i=$pkg_i
+  [[ "${pkg_want[i]:-}" != true ]] || return 0
+  pkg_want[i]=true
+  for need in ${pkg_needs[i]}; do pkg_mark "$need"; done
+  # cargo install needs Rust.
+  [[ "$(pkg_route "$i")" != cargo:* ]] || pkg_mark rust
+}
+pkg_wanted() { [[ "$pkg_all" == true || "${pkg_want[$1]:-}" == true ]]; }
+pkg_wants() { pkg_find "$1" && pkg_wanted "$pkg_i"; }
+# The tools this run picked, in packages.txt order (empty when it is every tool).
+pkg_selected() {
+  local i out=()
+  [[ "$pkg_all" != true ]] || return 0
+  for ((i = 0; i < pkg_count; i++)); do [[ "${pkg_want[i]:-}" != true ]] || out+=("${pkg_name[i]}"); done
+  printf '%s' "${out[*]-}"
 }
 
 pkg_route() { if [[ "$os" == Darwin ]]; then printf '%s' "${pkg_mac[$1]}"; else printf '%s' "${pkg_linux[$1]}"; fi; }
@@ -130,9 +179,9 @@ pkg_install() {
       note "Installing $name with apt; sudo may ask for your password."
       run sudo apt-get install -y "$name" ;;
     cargo:*)
-      have cargo || die "cargo is required to install $name; run dot update to install Rust first."
+      have cargo || die "cargo is required to install $name; run dot install to install Rust first."
       run cargo install --locked "$name" ;;
-    *) die "${pkg_name[$1]} installs with $route, which only dot update does." ;;
+    *) die "${pkg_name[$1]} installs with $route, which only dot install does." ;;
   esac
 }
 
@@ -174,13 +223,19 @@ pkg_group_here() {
   return 1
 }
 
-# Install every tool in [GROUP] that is missing here. A command already on PATH is reused, as
+# Install every tool in [GROUP] that is missing here and part of this run (none: no step). A command already on PATH is reused, as
 # is anything its package manager already has. cargo install also upgrades a crate it has.
 install_group() {
-  local group=$1 i cmd route installed=()
+  local group=$1 i cmd route installed=() any=false
+  for ((i = 0; i < pkg_count; i++)); do
+    if [[ "${pkg_group[i]}" != "$group" ]] || ! pkg_here "$i" || ! pkg_wanted "$i"; then continue; fi
+    # rustup and script tools have their own steps.
+    case "$(pkg_route "$i")" in rustup|script) ;; *) any=true ;; esac
+  done
+  [[ "$any" == true ]] || return 0
   step "$group"
   for ((i = 0; i < pkg_count; i++)); do
-    if [[ "${pkg_group[i]}" != "$group" ]] || ! pkg_here "$i"; then continue; fi
+    if [[ "${pkg_group[i]}" != "$group" ]] || ! pkg_here "$i" || ! pkg_wanted "$i"; then continue; fi
     route=$(pkg_route "$i") cmd=${pkg_cmd[i]}
     case "$route" in rustup|script) continue ;; esac
     if pkg_managed "$i"; then

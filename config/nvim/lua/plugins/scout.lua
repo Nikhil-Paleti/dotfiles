@@ -1,7 +1,7 @@
 -- scout: indexed code search (github.com/Nikhil-Paleti/scout). Indexes git repos on open and
--- takes over LazyVim's grep and file keys once a repo is indexed. dot update keeps its checkout
+-- takes over LazyVim's grep and file keys once a repo is indexed. dot install keeps its checkout
 -- and build in the dotfiles' modules/scout and writes lua/dotfiles_root.lua; lazy.nvim doesn't
--- manage it, so run dot update to update. :checkhealth scout shows its state.
+-- manage it, so run dot install to update. :checkhealth scout shows its state.
 local ok, dotfiles_root = pcall(require, "dotfiles_root")
 local scout_dir = (ok and type(dotfiles_root) == "string" and dotfiles_root or "") .. "/modules/scout"
 

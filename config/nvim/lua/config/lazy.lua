@@ -14,9 +14,9 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
--- Plugin versions live in the repo's lazy-lock.json, not in this installed copy (dot update
--- replaces it). :Lazy update then shows up as a diff to commit, and dot update restores the
--- same versions on every machine. lua/dotfiles_root.lua is written by dot update.
+-- Plugin versions live in the repo's lazy-lock.json, not in this installed copy (dot install
+-- replaces it). :Lazy update then shows up as a diff to commit, and dot install restores the
+-- same versions on every machine. lua/dotfiles_root.lua is written by dot install.
 local ok, dotfiles_root = pcall(require, "dotfiles_root")
 local lockfile = nil
 if ok and type(dotfiles_root) == "string" and (vim.uv or vim.loop).fs_stat(dotfiles_root .. "/config/nvim") then

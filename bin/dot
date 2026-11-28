@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # dot: this dotfiles repo from any folder. install.sh links it to ~/.local/bin/dot;
-# dot update (scripts/setup.sh) installs everything else.
+# dot install (scripts/setup.sh) installs everything else.
 # dot --help lists the commands; dot <command> --help explains one.
 set -euo pipefail
 # Follow the ~/.local/bin link back to the repo.
@@ -20,10 +20,12 @@ dot: this dotfiles repo, from any folder.
 Usage: dot <command> [options]
 
 Commands:
+  install    pull this repo, install and upgrade every tool, apply the configs;
+             dot install <tool> does that for one tool and what it needs
+  update     the same as dot install
   list       every tool in packages.txt and whether it's installed here
-  add        install a tool and add it to packages.txt
+  add        install a new tool and add it to packages.txt
   remove     uninstall a tool you added and take it out of packages.txt
-  update     pull this repo, install and upgrade every tool, apply the configs
   kb         start, stop, restart or check the keyboard layer
   doctor     check each installed piece and say what's broken
   version    this checkout's version and the last installs here
@@ -31,25 +33,35 @@ Commands:
 
 dot <command> --help explains one command.
 HELP
-    update) cat <<'HELP' ;;
-Usage: dot update [--verbose]
+    install|update) cat <<'HELP' ;;
+Usage: dot install [tool...] [--verbose]
 
 Pulls this repo, installs every tool in packages.txt that is missing, upgrades the ones
-their package manager installed, and applies the configs. Only changes what is out of date.
-On a new machine, after bash install.sh, this installs everything.
+their package manager installed, and applies the configs. Only changes what is out of date,
+so it is safe to run any time. On a new machine, after bash install.sh, this installs
+everything.
+
+With tool names, it does the same for only those tools and the tools they need (needs: in
+packages.txt), with their configs. The keyboard layer comes only with the full run.
+  dot install neovim   Neovim, its config and plugins, and the search tools,
+                       formatters and scout it uses
+  dot install scout    scout, with Rust to build it
+
   -v, --verbose   show every command's output
+
+dot update is another name for dot install.
 HELP
     list) cat <<'HELP' ;;
 Usage: dot list
 
 Every tool in packages.txt, by group, with how it installs on this system and what is
-installed now: ✓ installed, ✗ missing (dot update installs it), – not for this system.
+installed now: ✓ installed, ✗ missing (dot install installs it), – not for this system.
 HELP
     add) cat <<'HELP' ;;
 Usage: dot add <tool> [options]
 
 Installs a tool here and adds it to [Added tools] in packages.txt. Commit and push that
-file; dot update then installs the tool on your other machines and keeps it upgraded.
+file; dot install then installs the tool on your other machines and keeps it upgraded.
 With no options it is the Homebrew formula of that name, on macOS and Linux.
 
   --brew NAME     the Homebrew formula is called NAME
@@ -109,7 +121,7 @@ case "$cmd" in
   list|ls) if is_help "${1:-}"; then dot_help list; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_list "$@"; fi ;;
   add) if is_help "${1:-}"; then dot_help add; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_add "$@"; fi ;;
   remove|rm) if is_help "${1:-}"; then dot_help remove; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_remove "$@"; fi ;;
-  update) if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then dot_help update; else exec bash "$DOTFILES_ROOT/scripts/setup.sh" "$@"; fi ;;
+  install|update) if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then dot_help install; else exec bash "$DOTFILES_ROOT/scripts/setup.sh" "$@"; fi ;;
   version|--version|-V) if is_help "${1:-}"; then dot_help version; else source "$DOTFILES_ROOT/scripts/version.sh"; dotfiles_show_version; fi ;;
   kb|keyboard) if is_help "${1:-}"; then dot_help kb; else source "$DOTFILES_ROOT/scripts/dot/kb.sh"; dot_kb "$@"; fi ;;
   doctor) if is_help "${1:-}"; then dot_help doctor; else source "$DOTFILES_ROOT/scripts/dot/doctor.sh"; dot_doctor "$@"; fi ;;
