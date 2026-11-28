@@ -1,0 +1,197 @@
+# packages.txt: every tool the installer manages (see the comment at its top). Source after
+# scripts/lib/common.sh and scripts/platform.sh (os, login_shell).
+#
+#   pkg_load            read packages.txt into the pkg_* arrays below (dies on a bad line)
+#   pkg_find NAME       set pkg_i to NAME's index; fails if NAME is not listed
+#   pkg_route I         how tool I installs on this system (brew:jq, rustup, -, ...)
+#   pkg_here I          tool I is installed on this system (has a route, and the right shell)
+#   pkg_managed I       tool I is installed by its route (by Homebrew for brew:..., and so on)
+#   pkg_version I       its installed version, from its package manager
+#   pkg_install I       install tool I with its route
+#   pkg_uninstall I     uninstall it with its route
+#   pkg_group_here NAME [NAME] has a tool for this system
+#   install_group NAME  one install.sh step: install every missing tool in [NAME]
+# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+pkg_file="$DOTFILES_ROOT/packages.txt"
+# shellcheck disable=SC2034 # the group dot add and dot remove edit (scripts/dot/packages.sh)
+pkg_added_group='Added tools'
+pkg_count=0
+pkg_group=() pkg_name=() pkg_cmd=() pkg_mac=() pkg_linux=() pkg_shell=() pkg_line=()
+pkg_groups=()
+
+# ROUTE is a valid install route on OS (mac or linux).
+pkg_check_route() {
+  local name_re='^[A-Za-z0-9@+._/-]+$' name
+  case "$1" in
+    -|rustup|script) return 0 ;;
+    brew:?*|cargo:?*) ;;
+    cask:?*) [[ "$2" == mac ]] || return 1 ;;
+    apt:?*) [[ "$2" == linux ]] || return 1 ;;
+    *) return 1 ;;
+  esac
+  name=${1#*:}
+  [[ "$name" =~ $name_re ]]
+}
+
+pkg_load() {
+  local raw line name cmd mac linux shell extra n=0 group='' header_re='^\[(.+)\]$' at
+  pkg_count=0 pkg_group=() pkg_name=() pkg_cmd=() pkg_mac=() pkg_linux=() pkg_shell=() pkg_line=()
+  pkg_groups=()
+  [[ -r "$pkg_file" ]] || die "Cannot read $pkg_file."
+  while IFS= read -r raw || [[ -n "$raw" ]]; do
+    n=$((n + 1))
+    line=${raw%%#*}
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [[ -n "$line" ]] || continue
+    at="packages.txt line $n"
+    if [[ "$line" =~ $header_re ]]; then
+      group=${BASH_REMATCH[1]}
+      pkg_groups+=("$group")
+      continue
+    fi
+    shell='' extra=''
+    read -r name cmd mac linux shell extra <<<"$line"
+    [[ -n "$group" ]] || die "$at: put each tool under a [group] line."
+    [[ -n "$linux" && -z "$extra" ]] ||
+      die "$at: expected a tool, its command, how it installs on macOS and on Linux, and optionally bash or zsh."
+    case "${shell:-any}" in any|bash|zsh) ;; *) die "$at: the last column is bash or zsh, not $shell." ;; esac
+    pkg_check_route "$mac" mac || die "$at: $mac is not a way to install on macOS (see the top of packages.txt)."
+    pkg_check_route "$linux" linux || die "$at: $linux is not a way to install on Linux (see the top of packages.txt)."
+    ! pkg_find "$name" || die "$at: $name is listed twice."
+    pkg_group+=("$group") pkg_name+=("$name") pkg_cmd+=("$cmd") pkg_mac+=("$mac") pkg_linux+=("$linux")
+    pkg_shell+=("${shell:-any}") pkg_line+=("$n")
+    pkg_count=$((pkg_count + 1))
+  done <"$pkg_file"
+}
+
+# shellcheck disable=SC2034 # pkg_i is read by the caller
+pkg_find() {
+  local i
+  for ((i = 0; i < pkg_count; i++)); do
+    if [[ "${pkg_name[i]}" == "$1" ]]; then pkg_i=$i; return 0; fi
+  done
+  return 1
+}
+
+pkg_route() { if [[ "$os" == Darwin ]]; then printf '%s' "${pkg_mac[$1]}"; else printf '%s' "${pkg_linux[$1]}"; fi; }
+pkg_here() {
+  [[ "$(pkg_route "$1")" != - ]] && [[ "${pkg_shell[$1]}" == any || "${pkg_shell[$1]}" == "$login_shell" ]]
+}
+
+# What each package manager has installed, read once per run (pkg_forget rereads it).
+pkg_cache_ready=false
+pkg_forget() { pkg_cache_ready=false; }
+pkg_cache() {
+  [[ "$pkg_cache_ready" != true ]] || return 0
+  pkg_brew_formulas='' pkg_brew_casks='' pkg_cargo_list=''
+  if have brew; then
+    pkg_brew_formulas=$(brew list --formula --versions 2>/dev/null || true)
+    [[ "$os" != Darwin ]] || pkg_brew_casks=$(brew list --cask --versions 2>/dev/null || true)
+  fi
+  if have cargo; then pkg_cargo_list=$(cargo install --list 2>/dev/null || true); fi
+  pkg_cache_ready=true
+}
+
+# The "name version" line Homebrew lists for formula or cask NAME. An alias such as python is
+# listed under its versioned name (python@3.13), so that counts when NAME itself isn't there.
+pkg_brew_line() {
+  awk -v f="${1##*/}" '$1 == f { print; found = 1; exit }
+    index($1, f "@") == 1 && alt == "" { alt = $0 }
+    END { if (!found && alt != "") print alt }' <<<"$2"
+}
+# The name Homebrew installed formula NAME under (see pkg_brew_line), or nothing.
+pkg_brew_name() { pkg_cache; pkg_brew_line "$1" "$pkg_brew_formulas" | awk '{ print $1 }'; }
+
+# The installed version of tool I from its package manager, or nothing.
+pkg_version() {
+  local route name
+  route=$(pkg_route "$1") name=${route#*:}
+  pkg_cache
+  case "$route" in
+    brew:*) pkg_brew_line "$name" "$pkg_brew_formulas" | awk '{ print $NF }' ;;
+    cask:*) pkg_brew_line "$name" "$pkg_brew_casks" | awk '{ print $NF }' ;;
+    apt:*) dpkg-query -W -f='${db:Status-Status} ${Version}\n' "$name" 2>/dev/null | awk '$1 == "installed" { print $2 }' ;;
+    cargo:*) awk -v c="$name" '$1 == c { v = $2; sub(/^v/, "", v); sub(/:$/, "", v); print v; exit }' <<<"$pkg_cargo_list" ;;
+    rustup) if have cargo; then cargo --version | awk '{ print $2 }'; fi ;;
+  esac
+}
+pkg_managed() { [[ -n "$(pkg_version "$1")" ]]; }
+
+pkg_install() {
+  local route name
+  route=$(pkg_route "$1") name=${route#*:}
+  pkg_forget
+  case "$route" in
+    brew:*) run brew install "$name" ;;
+    cask:*) run brew install --cask "$name" ;;
+    apt:*)
+      have sudo || die "sudo is required to install $name with apt."
+      note "Installing $name with apt; sudo may ask for your password."
+      run sudo apt-get install -y "$name" ;;
+    cargo:*)
+      have cargo || die "cargo is required to install $name; run dot update to install Rust first."
+      run cargo install --locked "$name" ;;
+    *) die "${pkg_name[$1]} installs with $route, which only install.sh does." ;;
+  esac
+}
+
+pkg_uninstall() {
+  local route name
+  route=$(pkg_route "$1") name=${route#*:}
+  pkg_forget
+  case "$route" in
+    brew:*) run brew uninstall "$name" ;;
+    cask:*) run brew uninstall --cask "$name" ;;
+    apt:*) note "Removing $name with apt; sudo may ask for your password."; run sudo apt-get remove -y "$name" ;;
+    cargo:*) run cargo uninstall "$name" ;;
+    *) return 1 ;;
+  esac
+}
+
+# The command a freshly installed tool I put on PATH, for a dot add without --cmd: the tool's own
+# name if that runs, else the first program its package installed, else -.
+pkg_guess_cmd() {
+  local route name found=''
+  route=$(pkg_route "$1") name=${route#*:}
+  if have "${pkg_name[$1]}"; then printf '%s' "${pkg_name[$1]}"; return; fi
+  case "$route" in
+    brew:*) found=$(brew list --formula "$name" 2>/dev/null | grep -E '/bin/[^/]+$' | head -n 1 || true) ;;
+    apt:*) found=$(dpkg -L "$name" 2>/dev/null | grep -E '/s?bin/[^/]+$' | head -n 1 || true) ;;
+    cargo:*)
+      found=$(awk -v c="$name" '$1 == c { take = 1; next } /^[^ ]/ { take = 0 } take && NF { print $1; exit }' \
+        <<<"$(cargo install --list 2>/dev/null)") ;;
+  esac
+  if [[ -n "$found" ]]; then printf '%s' "${found##*/}"; else printf -- '-'; fi
+}
+
+# [GROUP] has a tool for this system.
+pkg_group_here() {
+  local i
+  for ((i = 0; i < pkg_count; i++)); do
+    [[ "${pkg_group[i]}" != "$1" ]] || ! pkg_here "$i" || return 0
+  done
+  return 1
+}
+
+# Install every tool in [GROUP] that is missing here. A command already on PATH is reused, as
+# is anything its package manager already has. cargo install also upgrades a crate it has.
+install_group() {
+  local group=$1 i cmd route installed=()
+  step "$group"
+  for ((i = 0; i < pkg_count; i++)); do
+    if [[ "${pkg_group[i]}" != "$group" ]] || ! pkg_here "$i"; then continue; fi
+    route=$(pkg_route "$i") cmd=${pkg_cmd[i]}
+    case "$route" in rustup|script) continue ;; esac
+    if pkg_managed "$i"; then
+      [[ "$route" != cargo:* ]] || run cargo install --locked "${route#cargo:}"
+      continue
+    fi
+    if [[ "$cmd" != - ]] && have "$cmd"; then detail "$cmd: already installed"; continue; fi
+    pkg_install "$i"
+    [[ "$cmd" == - ]] || have "$cmd" ||
+      die "$cmd is not on PATH after installing ${pkg_name[i]} ($route); resolve package-manager conflicts and retry."
+    installed+=("${pkg_name[i]}")
+  done
+  ok "${installed[*]:+installed ${installed[*]}}"
+}

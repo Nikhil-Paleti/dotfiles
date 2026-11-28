@@ -233,7 +233,7 @@ printf '%s\n' "$dot_out"
 grep -q '^dotfiles ' <<<"$dot_out" || { echo 'dot version printed no version.' >&2; exit 1; }
 grep -qx 'All good.' <<<"$dot_out" || { echo 'dot doctor did not say All good.' >&2; exit 1; }
 help_out=$(bash "$repo/bin/dot" --help)
-for word in update kb doctor version; do
+for word in list add remove update kb doctor version; do
   grep -qE "^  $word " <<<"$help_out" || { printf '%s\n' "$help_out"; echo "dot --help does not list $word." >&2; exit 1; }
 done
 bash "$repo/bin/dot" kb --help | grep -q '^Usage: dot kb' || { echo 'dot kb --help printed no usage.' >&2; exit 1; }
@@ -241,5 +241,41 @@ if [[ "$(uname -s)" == Linux ]]; then
   kb_out=$(bash "$repo/bin/dot" kb status)
   [[ "$kb_out" == 'Kanata runs on'* ]] || { echo "dot kb status on Linux said: $kb_out" >&2; exit 1; }
 fi
+
+echo '--- dot list, add, remove'
+dot() { bash "$repo/bin/dot" "$@"; }
+# After install.sh every tool in packages.txt for this system is there.
+list_out=$(dot list)
+printf '%s\n' "$list_out"
+! grep -q '✗' <<<"$list_out" || { echo 'dot list shows a missing tool after install.sh.' >&2; exit 1; }
+grep -qE '^  ✓ neovim ' <<<"$list_out" || { echo 'dot list does not show neovim as installed.' >&2; exit 1; }
+for cmd in list add remove; do
+  [[ "$(dot "$cmd" --help)" == "Usage: dot $cmd"* ]] || { echo "dot $cmd --help printed no usage." >&2; exit 1; }
+done
+export HOMEBREW_NO_AUTO_UPDATE=1
+cp "$repo/packages.txt" "$RUNNER_TEMP/packages.before"
+# A name Homebrew doesn't have fails and leaves packages.txt alone.
+if dot add no-such-formula-dotfiles-ci 2>/dev/null; then echo 'dot add of a missing formula succeeded.' >&2; exit 1; fi
+cmp "$repo/packages.txt" "$RUNNER_TEMP/packages.before" || { echo 'A failed dot add changed packages.txt.' >&2; exit 1; }
+# GNU hello: small, in Homebrew on both systems, and not on the runners already.
+dot add hello
+hello --version | head -n 1
+grep -Eq '^hello +hello +brew:hello +brew:hello$' "$repo/packages.txt" ||
+  { echo 'dot add did not write hello to packages.txt.' >&2; exit 1; }
+awk '/^\[Added tools\]$/ { on = 1; next } /^\[/ { on = 0 } on && $1 == "hello" { found = 1 } END { exit !found }' \
+  "$repo/packages.txt" || { echo 'dot add did not put hello under [Added tools].' >&2; exit 1; }
+list_out=$(dot list)
+grep -qE '^  ✓ hello ' <<<"$list_out" || { echo 'dot list does not show hello installed.' >&2; exit 1; }
+[[ "$(dot add hello)" == *'already in packages.txt'* ]] || { echo 'A second dot add hello did not say it is listed.' >&2; exit 1; }
+# doctor reads the new line too, and finds hello.
+doctor_out=$(dot doctor) || { printf '%s\n' "$doctor_out"; echo 'dot doctor failed with hello added.' >&2; exit 1; }
+# Tools the setup relies on stay; an added one goes, from the list and from Homebrew.
+if dot remove git 2>/dev/null; then echo 'dot remove git succeeded.' >&2; exit 1; fi
+dot remove hello
+! brew list --formula hello >/dev/null 2>&1 || { echo 'dot remove left hello installed.' >&2; exit 1; }
+cmp "$repo/packages.txt" "$RUNNER_TEMP/packages.before" ||
+  { echo 'packages.txt differs after dot add and dot remove.' >&2; exit 1; }
+git -C "$repo" diff --exit-code -- packages.txt
+echo 'dot add and dot remove round-trip cleanly.'
 
 echo 'Smoke checks passed.'

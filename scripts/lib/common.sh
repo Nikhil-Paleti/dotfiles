@@ -53,22 +53,6 @@ load_brew() {
   done
 }
 
-# install_tools LABEL command:formula...: install each missing command with Homebrew. The
-# lists are in scripts/components.sh.
-install_tools() {
-  local label=$1 item command_name formula installed=()
-  shift
-  step "$label"
-  for item in "$@"; do
-    command_name=${item%%:*} formula=${item#*:}
-    if have "$command_name"; then detail "$command_name: already installed"; continue; fi
-    run brew install "$formula"
-    have "$command_name" || die "$command_name is not on PATH after brew install $formula; resolve package-manager conflicts and retry."
-    installed+=("$command_name")
-  done
-  ok "${installed[*]:+installed ${installed[*]}}"
-}
-
 # Append "MARKER\nLINE" to RC unless grep -E PATTERN already matches in it.
 dotfiles_rc_changes=()
 rc_add() {
