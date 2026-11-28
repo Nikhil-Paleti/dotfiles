@@ -1,7 +1,8 @@
 # Lint the installer scripts, then on macOS and Ubuntu: install.sh (only the dot command),
 # dot install scout (one tool and what it needs), dot install (everything), then install.sh
 # and dot update (dot install's other name) again: the rerun proves reruns are safe and leave
-# shell startup files unchanged.
+# shell startup files unchanged. Startup files only ever gain one line from dot, which sources
+# config/shell; lines older versions of dot wrote are migrated out (.github/ci/startup.sh).
 name: CI
 
 on:
@@ -25,7 +26,9 @@ jobs:
         # Settings come from .shellcheckrc. -x lets the scripts follow the modules they source.
         run: |
           shellcheck --version
-          git ls-files -z '*.sh' bin/dot | xargs -0 shellcheck -x
+          git ls-files -z '*.sh' '*.bash' bin/dot | xargs -0 shellcheck -x
+      - name: Shell files parse in sh (the login profile may be read by /bin/sh)
+        run: for f in config/shell/profile.sh config/shell/path.sh; do dash -n "$f"; done
       - name: Kanata config parses
         # The same Kanata release dot install pins on the Mac (and winget ships on Windows).
         run: |
@@ -62,6 +65,12 @@ jobs:
       HOMEBREW_NO_ENV_HINTS: '1'
     steps:
       - uses: actions/checkout@v4
+
+      - name: Old startup lines migrate out, own lines stay
+        run: bash .github/ci/startup.sh migrate
+
+      - name: Save the runner's shell startup files
+        run: bash .github/ci/startup.sh save "$RUNNER_TEMP/startup-before"
 
       - name: install.sh links dot and installs nothing else
         run: |
@@ -101,6 +110,9 @@ jobs:
       - name: dot install (everything)
         run: ~/.local/bin/dot install
 
+      - name: Startup files gained only dot's source line
+        run: bash .github/ci/startup.sh check "$RUNNER_TEMP/startup-before"
+
       - name: Save shell startup files and configs
         run: bash .github/ci/snapshot.sh "$RUNNER_TEMP/first-run"
 
@@ -116,3 +128,6 @@ jobs:
       - name: Smoke checks
         timeout-minutes: 20
         run: bash .github/ci/smoke.sh
+
+      - name: A new shell starts cleanly
+        run: bash .github/ci/startup.sh shell

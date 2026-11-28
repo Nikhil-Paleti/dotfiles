@@ -1,0 +1,6 @@
+# Shell setup from the dotfiles repo (added by dot install)
+if [ -r "$HOME/dotfiles/config/shell/init.bash" ]; then . "$HOME/dotfiles/config/shell/init.bash"; fi
+
+# Added by dotfiles install.sh
+eval "$(atuin init bash --disable-up-arrow)"
+alias x=y

@@ -44,7 +44,6 @@ fi
 source "$DOTFILES_ROOT/scripts/lib/temp.sh"
 source "$DOTFILES_ROOT/scripts/install/prerequisites.sh"
 source "$DOTFILES_ROOT/scripts/install/homebrew.sh"
-! pkg_wants neovim || source "$DOTFILES_ROOT/scripts/install/mason-path.sh"
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1
 source "$DOTFILES_ROOT/scripts/update.sh"
 # Each install_group installs the missing tools in one [group] of packages.txt, only those
@@ -65,6 +64,7 @@ for group in "${pkg_groups[@]}"; do
 done
 source "$DOTFILES_ROOT/scripts/install/shell.sh"
 source "$DOTFILES_ROOT/scripts/install/dot.sh"
+source "$DOTFILES_ROOT/scripts/install/startup.sh"
 # The keyboard layer isn't a tool in packages.txt, so only the full run sets it up.
 [[ "$pkg_all" != true ]] || source "$DOTFILES_ROOT/scripts/install/keyboard.sh"
 ! pkg_wants neovim || source "$DOTFILES_ROOT/scripts/install/lazyvim.sh"
@@ -77,7 +77,7 @@ else
 fi
 if [[ ${#dotfiles_rc_changes[@]} -gt 0 ]]; then
   changed=$(printf '%s\n' "${dotfiles_rc_changes[@]}" | sort -u | while read -r f; do short_path "$f"; printf ' '; done)
-  echo "Added startup lines to ${changed% }. Open a new terminal to load them."
+  echo "Updated ${changed% } to load config/shell from this repo. Open a new terminal to load it."
 fi
 # shellcheck disable=SC2016 # prints the command for the user to run
 [[ "$brew_new" != true ]] || printf 'Or load Homebrew in this one: eval "$("%s" shellenv)"\n' "$(command -v brew)"

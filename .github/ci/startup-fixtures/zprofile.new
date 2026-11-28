@@ -1,0 +1,7 @@
+# my own login setup
+export X=1
+
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+# Shell setup from the dotfiles repo (added by dot install)
+if [ -r "$HOME/dotfiles/config/shell/profile.sh" ]; then . "$HOME/dotfiles/config/shell/profile.sh"; fi

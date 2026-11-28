@@ -87,15 +87,18 @@ dot_doctor() {
   fi
 
   step 'Shell startup'
-  local gaps=() pattern
-  for pattern in 'atuin init' 'starship init' 'zoxide init' '\.local/bin'; do
-    grep -Eq -- "$pattern" "$shell_rc" 2>/dev/null || gaps+=("${pattern//\\/}")
+  source "$DOTFILES_ROOT/scripts/lib/startup.sh"
+  startup_files
+  local gaps=() file target
+  for file in "$startup_rc:$startup_rc_target" "$startup_profile:profile.sh"; do
+    target=${file##*:} file=${file%:*}
+    grep -Fqx -- "$(startup_line "$target")" "$file" 2>/dev/null || gaps+=("the line in $(short_path "$file")")
   done
   if [[ "$login_shell" == bash && ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh" ]]; then gaps+=(ble.sh); fi
   cmp -s "$DOTFILES_ROOT/config/atuin/config.toml" "${ATUIN_CONFIG_DIR:-$HOME/.atuin}/config.toml" || gaps+=('Atuin config')
   cmp -s "$DOTFILES_ROOT/config/starship/starship.toml" "${STARSHIP_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml}" ||
     gaps+=('Starship config')
-  if [[ ${#gaps[@]} -eq 0 ]]; then ok "$(short_path "$shell_rc")"
+  if [[ ${#gaps[@]} -eq 0 ]]; then ok "$(short_path "$startup_rc") loads config/shell"
   else doctor_fail "missing $(printf '%s, ' "${gaps[@]}" | sed 's/, $//')" 'Run dot install, then open a new terminal.'; fi
 
   step 'Keyboard layer'
