@@ -1,0 +1,41 @@
+# my own setup
+alias ll="ls -la"
+export FOO=bar
+
+eval "$("/opt/homebrew/bin/brew" shellenv)"
+
+# Mason tools on PATH (added by dotfiles install.sh)
+case ":$PATH:" in *":${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin:"*) ;; *) export PATH="$PATH:${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin" ;; esac
+
+# Cargo tools on PATH (added by dotfiles install.sh)
+case ":$PATH:" in *":${CARGO_HOME:-$HOME/.cargo}/bin:"*) ;; *) export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" ;; esac
+
+# Added by dotfiles install.sh
+export EDITOR=nvim VISUAL=nvim
+
+# Added by dotfiles install.sh
+autoload -Uz compinit && compinit
+
+# Added by dotfiles install.sh
+zstyle ':completion:*' menu select
+
+# Added by dotfiles install.sh
+[[ -r "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+
+# Added by dotfiles install.sh
+eval "$(atuin init zsh)"
+
+# Added by dotfiles install.sh
+eval "$(starship init zsh)"
+
+# Added by dotfiles install.sh
+eval "$(zoxide init zsh)"
+
+# Added by dotfiles install.sh
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+
+# Added by dotfiles install.sh
+[[ -r "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] && source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+
+# mine, after
+alias gs="git status"

@@ -1,0 +1,9 @@
+# my own setup
+alias ll="ls -la"
+export FOO=bar
+
+# Shell setup from the dotfiles repo (added by dot install)
+if [ -r "$HOME/dotfiles/config/shell/init.bash" ]; then . "$HOME/dotfiles/config/shell/init.bash"; fi
+
+# mine, after
+alias gs="git status"
