@@ -1,6 +1,6 @@
 # Keyboard layer (config/kanata/kanata.kbd), run by Kanata on the Mac and Windows. Linux machines
 # are reached over SSH and need nothing.
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step 'Keyboard layer'
 kanata_src="$DOTFILES_ROOT/config/kanata/kanata.kbd"
 case "$os" in

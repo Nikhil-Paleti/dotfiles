@@ -1,5 +1,7 @@
-# Lint the installer scripts, then run install.sh twice on macOS and Ubuntu:
-# the second run proves reruns are safe and leave shell startup files unchanged.
+# Lint the installer scripts, then on macOS and Ubuntu: install.sh (only the dot command),
+# dot install scout (one tool and what it needs), dot install (everything), then install.sh
+# and dot update (dot install's other name) again: the rerun proves reruns are safe and leave
+# shell startup files unchanged.
 name: CI
 
 on:
@@ -20,12 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: ShellCheck
-        # Settings come from .shellcheckrc. -x lets install.sh follow the modules it sources.
+        # Settings come from .shellcheckrc. -x lets the scripts follow the modules they source.
         run: |
           shellcheck --version
           git ls-files -z '*.sh' bin/dot | xargs -0 shellcheck -x
       - name: Kanata config parses
-        # The same Kanata release install.sh pins on the Mac (and winget ships on Windows).
+        # The same Kanata release dot install pins on the Mac (and winget ships on Windows).
         run: |
           curl -fsSL https://github.com/jtroo/kanata/releases/download/v1.12.0/linux-binaries-x64.zip -o "$RUNNER_TEMP/kanata.zip"
           echo "0bedd91567c5d7c54679061baadc37e4f83fb71750003999bc1d11f2c9754f36  $RUNNER_TEMP/kanata.zip" | sha256sum -c -
@@ -61,14 +63,49 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: First install
-        run: bash install.sh
+      - name: install.sh links dot and installs nothing else
+        run: |
+          brew_list() { for b in brew /opt/homebrew/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+            if command -v "$b" >/dev/null; then "$b" list --formula -1; return; fi; done; }
+          brew_list > "$RUNNER_TEMP/brew-before"
+          bash install.sh
+          brew_list > "$RUNNER_TEMP/brew-after"
+          diff "$RUNNER_TEMP/brew-before" "$RUNNER_TEMP/brew-after"
+          [[ "$(readlink "$HOME/.local/bin/dot")" == "$PWD/bin/dot" ]]
+          [[ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/init.lua" ]]
+          [[ ! -e "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/installs.log" ]]
+          echo 'install.sh linked dot and installed no packages or configs.'
+
+      - name: dot install scout installs scout and what it needs, nothing else
+        run: |
+          brew_list() { for b in brew /opt/homebrew/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+            if command -v "$b" >/dev/null; then "$b" list --formula -1; return; fi; done; }
+          set -o pipefail
+          ~/.local/bin/dot install scout | tee "$RUNNER_TEMP/scout-only.log"
+          # Rust (scout's needs:) came with it; Neovim, the shell tools and the keyboard did not.
+          grep -Eq '^✓ Rust( |$)' "$RUNNER_TEMP/scout-only.log"
+          grep -Eq '^✓ scout( |$)' "$RUNNER_TEMP/scout-only.log"
+          if grep -E '^. (Neovim|Search tools|Shell tools|Shell config|Keyboard layer)( |$)' "$RUNNER_TEMP/scout-only.log"; then
+            echo 'dot install scout ran steps for other tools.' >&2; exit 1
+          fi
+          "${CARGO_HOME:-$HOME/.cargo}/bin/scout" version
+          [[ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/nvim/init.lua" ]]
+          # Formulas new since before install.sh (the first step saved that list).
+          brew_list | sort > "$RUNNER_TEMP/brew-scout"
+          if sort "$RUNNER_TEMP/brew-before" | comm -13 - "$RUNNER_TEMP/brew-scout" | grep -Ex 'neovim|ripgrep|atuin|starship'; then
+            echo 'dot install scout installed tools scout does not need.' >&2; exit 1
+          fi
+          grep -q '(only git rust scout)' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/installs.log"
+          echo 'dot install scout installed scout and Rust, and nothing else.'
+
+      - name: dot install (everything)
+        run: ~/.local/bin/dot install
 
       - name: Save shell startup files and configs
         run: bash .github/ci/snapshot.sh "$RUNNER_TEMP/first-run"
 
-      - name: Second install (rerun)
-        run: bash install.sh
+      - name: Second install.sh and dot update (rerun, by dot install's other name)
+        run: bash install.sh && ~/.local/bin/dot update
 
       - name: Rerun changed nothing
         run: |

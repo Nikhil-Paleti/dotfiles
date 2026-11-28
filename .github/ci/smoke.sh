@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI smoke checks after install.sh: the key tools run, the repo configs landed, scout searches
+# CI smoke checks after install.sh and dot install: the key tools run, the repo configs landed, scout searches
 # from the shell and through its Neovim plugin, and a new interactive shell (bash or zsh, from
 # SHELL) finds the tools on PATH.
 set -euo pipefail
@@ -7,7 +7,7 @@ repo="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
 atuin_config="${ATUIN_CONFIG_DIR:-$HOME/.atuin}/config.toml"
 
-# Each CI step is a fresh shell, so load Homebrew the way install.sh finds it.
+# Each CI step is a fresh shell, so load Homebrew the way dot install finds it.
 for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
   if [[ -x "$prefix/bin/brew" ]]; then eval "$("$prefix/bin/brew" shellenv)"; break; fi
 done
@@ -48,7 +48,7 @@ printf '%s\n' "$hits"
 [[ $(grep -c '^src/a.c:' <<<"$hits") -eq 2 ]] || { echo 'scout did not find both hits.' >&2; exit 1; }
 scout search --root "$scout_tmp/repo" 'sym:hello_world' | grep -q '^src/a.c:1:.*\[function\]' ||
   { echo 'scout did not find the definition.' >&2; exit 1; }
-# The Neovim plugin loads from install.sh's scout checkout and uses the build in it.
+# The Neovim plugin loads from dot install's scout checkout and uses the build in it.
 scout_dir="$repo/modules/scout"
 # The installed Neovim config knows where this repo is (written by scripts/install/lazyvim.sh).
 grep -Fq "$repo" "$config_home/nvim/lua/dotfiles_root.lua" ||
@@ -166,7 +166,7 @@ rm -rf "$ctx_tmp"
 
 echo '--- Plugin versions'
 # lazy.nvim reads and writes the repo's lazy-lock.json, not a copy in the installed config, and
-# install.sh's restore left the committed lock as it is.
+# dot install's restore left the committed lock as it is.
 lockfile=$(nvim --headless -c 'lua io.stdout:write(require("lazy.core.config").options.lockfile)' +qa </dev/null)
 echo "lazy.nvim lockfile: $lockfile"
 [[ "$lockfile" == "$repo/config/nvim/lazy-lock.json" ]] ||
@@ -174,12 +174,12 @@ echo "lazy.nvim lockfile: $lockfile"
 [[ ! -e "$config_home/nvim/lazy-lock.json" ]] ||
   { echo 'The installed Neovim config still has its own lazy-lock.json.' >&2; exit 1; }
 git -C "$repo" diff --exit-code -- config/nvim/lazy-lock.json ||
-  { echo 'install.sh changed lazy-lock.json; commit the new plugin versions.' >&2; exit 1; }
+  { echo 'dot install changed lazy-lock.json; commit the new plugin versions.' >&2; exit 1; }
 
 echo '--- Rust language server'
 # rustup's rust-analyzer component runs (without it, rustup's shim on PATH only errors), and
 # opening a .rs file in a cargo project with the full repo Neovim config (plugins restored by
-# install.sh) starts rust-analyzer through rustaceanvim (LazyVim's Rust extra).
+# dot install) starts rust-analyzer through rustaceanvim (LazyVim's Rust extra).
 rust-analyzer --version
 rust_tmp=$(mktemp -d)
 cargo new --quiet --vcs none --name ra_check "$rust_tmp/proj"
@@ -216,13 +216,13 @@ done
 # zoxide's init line ran: z and zi exist. Plain cd is left as the builtin.
 grep -qx zoxide-commands <<<"$found" || { echo "z and zi are not defined in a new ${SHELL##*/} shell." >&2; exit 1; }
 echo '--- Versions'
-# Both install.sh runs left a line in the install history, and --version shows it.
+# The dot install runs left lines in the install history, and dot version shows it.
 installs="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/installs.log"
 [[ $(wc -l <"$installs") -ge 2 ]] || { echo "Expected two installs in $installs." >&2; exit 1; }
-version_out=$(bash "$repo/install.sh" --version)
+version_out=$(bash "$repo/bin/dot" version)
 printf '%s\n' "$version_out"
 { grep -q '^dotfiles ' <<<"$version_out" && grep -q 'Last installs on this machine' <<<"$version_out"; } ||
-  { echo 'install.sh --version did not show the version and history.' >&2; exit 1; }
+  { echo 'dot version did not show the version and history.' >&2; exit 1; }
 
 echo '--- dot'
 # The dot command from a new shell, in a folder outside the repo: version, then doctor, which
@@ -233,7 +233,7 @@ printf '%s\n' "$dot_out"
 grep -q '^dotfiles ' <<<"$dot_out" || { echo 'dot version printed no version.' >&2; exit 1; }
 grep -qx 'All good.' <<<"$dot_out" || { echo 'dot doctor did not say All good.' >&2; exit 1; }
 help_out=$(bash "$repo/bin/dot" --help)
-for word in update kb doctor version; do
+for word in install update list add remove kb doctor version; do
   grep -qE "^  $word " <<<"$help_out" || { printf '%s\n' "$help_out"; echo "dot --help does not list $word." >&2; exit 1; }
 done
 bash "$repo/bin/dot" kb --help | grep -q '^Usage: dot kb' || { echo 'dot kb --help printed no usage.' >&2; exit 1; }
@@ -241,5 +241,49 @@ if [[ "$(uname -s)" == Linux ]]; then
   kb_out=$(bash "$repo/bin/dot" kb status)
   [[ "$kb_out" == 'Kanata runs on'* ]] || { echo "dot kb status on Linux said: $kb_out" >&2; exit 1; }
 fi
+
+echo '--- dot list, add, remove'
+dot() { bash "$repo/bin/dot" "$@"; }
+# After dot install every tool in packages.txt for this system is there.
+list_out=$(dot list)
+printf '%s\n' "$list_out"
+! grep -q '✗' <<<"$list_out" || { echo 'dot list shows a missing tool after dot install.' >&2; exit 1; }
+grep -qE '^  ✓ neovim ' <<<"$list_out" || { echo 'dot list does not show neovim as installed.' >&2; exit 1; }
+for cmd in list add remove install; do
+  [[ "$(dot "$cmd" --help)" == "Usage: dot $cmd"* ]] || { echo "dot $cmd --help printed no usage." >&2; exit 1; }
+done
+[[ "$(dot update --help)" == 'Usage: dot install'* ]] || { echo 'dot update --help is not dot install.' >&2; exit 1; }
+# dot install of a tool that isn't listed, or isn't for this shell, stops before installing.
+if install_out=$(dot install no-such-tool-dotfiles-ci 2>&1); then echo 'dot install of an unlisted tool succeeded.' >&2; exit 1; fi
+[[ "$install_out" == *'not in packages.txt'* ]] || { printf '%s\n' "$install_out"; echo 'dot install of an unlisted tool gave no reason.' >&2; exit 1; }
+if [[ "${SHELL##*/}" == zsh ]]; then
+  if install_out=$(dot install ble.sh 2>&1); then echo 'dot install ble.sh succeeded on zsh.' >&2; exit 1; fi
+  [[ "$install_out" == *'for bash only'* ]] || { printf '%s\n' "$install_out"; echo 'dot install ble.sh on zsh gave no reason.' >&2; exit 1; }
+fi
+export HOMEBREW_NO_AUTO_UPDATE=1
+cp "$repo/packages.txt" "$RUNNER_TEMP/packages.before"
+# A name Homebrew doesn't have fails and leaves packages.txt alone.
+if dot add no-such-formula-dotfiles-ci 2>/dev/null; then echo 'dot add of a missing formula succeeded.' >&2; exit 1; fi
+cmp "$repo/packages.txt" "$RUNNER_TEMP/packages.before" || { echo 'A failed dot add changed packages.txt.' >&2; exit 1; }
+# GNU hello: small, in Homebrew on both systems, and not on the runners already.
+dot add hello
+hello --version | head -n 1
+grep -Eq '^hello +hello +brew:hello +brew:hello$' "$repo/packages.txt" ||
+  { echo 'dot add did not write hello to packages.txt.' >&2; exit 1; }
+awk '/^\[Added tools\]$/ { on = 1; next } /^\[/ { on = 0 } on && $1 == "hello" { found = 1 } END { exit !found }' \
+  "$repo/packages.txt" || { echo 'dot add did not put hello under [Added tools].' >&2; exit 1; }
+list_out=$(dot list)
+grep -qE '^  ✓ hello ' <<<"$list_out" || { echo 'dot list does not show hello installed.' >&2; exit 1; }
+[[ "$(dot add hello)" == *'already in packages.txt'* ]] || { echo 'A second dot add hello did not say it is listed.' >&2; exit 1; }
+# doctor reads the new line too, and finds hello.
+doctor_out=$(dot doctor) || { printf '%s\n' "$doctor_out"; echo 'dot doctor failed with hello added.' >&2; exit 1; }
+# Tools the setup relies on stay; an added one goes, from the list and from Homebrew.
+if dot remove git 2>/dev/null; then echo 'dot remove git succeeded.' >&2; exit 1; fi
+dot remove hello
+! brew list --formula hello >/dev/null 2>&1 || { echo 'dot remove left hello installed.' >&2; exit 1; }
+cmp "$repo/packages.txt" "$RUNNER_TEMP/packages.before" ||
+  { echo 'packages.txt differs after dot add and dot remove.' >&2; exit 1; }
+git -C "$repo" diff --exit-code -- packages.txt
+echo 'dot add and dot remove round-trip cleanly.'
 
 echo 'Smoke checks passed.'

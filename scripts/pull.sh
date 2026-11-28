@@ -1,7 +1,7 @@
-# Bring this dotfiles checkout up to date first, so one `bash install.sh` updates everything.
+# Bring this dotfiles checkout up to date first, so one `dot install` updates everything.
 # Fast-forward only: with local changes, another branch or no network, the run goes on as is.
 # Works in a plain git checkout and in a jj repo colocated with git.
-# shellcheck disable=SC2154 # dotfiles_args comes from install.sh
+# shellcheck disable=SC2154 # dotfiles_args comes from scripts/setup.sh
 [[ "${DOTFILES_PULLED:-0}" != 1 ]] || return 0
 step 'Dotfiles repo'
 dotfiles_head() { git -C "$DOTFILES_ROOT" rev-parse HEAD 2>/dev/null || true; }
@@ -16,9 +16,9 @@ dotfiles_clean() {
     [[ -z "$(dotfiles_git status --porcelain --untracked-files=no 2>/dev/null)" ]]
   fi
 }
-# Run the checked-out install.sh, so every later step is that version.
+# Run the checked-out scripts/setup.sh, so every later step is that version.
 dotfiles_rerun() {
-  exec env DOTFILES_PULLED=1 bash "$DOTFILES_ROOT/install.sh" ${dotfiles_args[@]+"${dotfiles_args[@]}"}
+  exec env DOTFILES_PULLED=1 bash "$DOTFILES_ROOT/scripts/setup.sh" ${dotfiles_args[@]+"${dotfiles_args[@]}"}
 }
 dotfiles_before=$(dotfiles_head)
 
@@ -55,5 +55,5 @@ elif [[ "$(dotfiles_head)" == "$dotfiles_before" ]]; then
 else
   ok "now at $(dotfiles_version)"
 fi
-# New commits: run the pulled install.sh instead.
+# New commits: run the pulled setup instead.
 [[ "$(dotfiles_head)" == "$dotfiles_before" ]] || dotfiles_rerun
