@@ -101,12 +101,13 @@ case "${1:-}" in
   shell)
     # A terminal for the shell, as a real one has: script(1) differs on macOS and Linux. The
     # first start may build caches (ble.sh does); the second must print only what it was asked.
+    # macOS script echoes the end of input as ^D and two backspaces; those are dropped.
     start() {
       if [[ "$(uname -s)" == Darwin ]]; then script -q /dev/null "$SHELL" -ic 'echo started' </dev/null
       else script -qec "$SHELL -ic 'echo started'" /dev/null </dev/null; fi
     }
     start >/dev/null 2>&1 || true
-    out=$(start 2>&1 | tr -d '\r' | sed -e 's/\^D//g' -e $'s/\x1b\\[[0-9;?]*[a-zA-Z]//g' | grep -v '^[[:space:]]*$' || true)
+    out=$(start 2>&1 | tr -d '\r\b' | sed -e 's/\^D//g' -e $'s/\x1b\\[[0-9;?]*[a-zA-Z]//g' | grep -v '^[[:space:]]*$' || true)
     printf '%s\n' "$out"
     [[ "$(grep -vx 'exit' <<<"$out")" == started ]] || ci_fail "A new ${SHELL##*/} shell printed more than it was asked to."
     echo "A new ${SHELL##*/} shell starts cleanly."
