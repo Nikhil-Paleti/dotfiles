@@ -1,6 +1,6 @@
 # Dotfiles
 
-LazyVim, shell tools and a keyboard layer, set up by one Bash installer.
+LazyVim, shell tools and a keyboard layer, set up by the `dot` command.
 Works on macOS and Debian/Ubuntu Linux, including WSL2 (ARM64 and x86_64).
 
 ## Install
@@ -9,7 +9,8 @@ On macOS, run `xcode-select --install` and let it finish first.
 
 ```sh
 git clone https://github.com/Nikhil-Paleti/dotfiles.git ~/dotfiles
-bash ~/dotfiles/install.sh
+bash ~/dotfiles/install.sh     # links the dot command, nothing else
+~/.local/bin/dot update        # installs every tool and config
 ```
 
 Then open a new terminal. On a new machine, run `atuin import auto` to bring
@@ -17,13 +18,13 @@ in your shell history.
 
 ## The dot command
 
-The installer links `dot` into `~/.local/bin`, so it works from any folder.
+`install.sh` links `dot` into `~/.local/bin`, so it works from any folder.
 
 ```sh
 dot list                    # every tool and whether it's installed here
 dot add jq                  # install a tool and add it to packages.txt
 dot remove jq               # uninstall it and take it off the list
-dot update                  # pull this repo, upgrade every tool, rerun the installer
+dot update                  # pull this repo, install and upgrade every tool and config
 dot kb status               # is the keyboard layer running? (also start, stop)
 dot doctor                  # check every piece and say what's broken
 dot version                 # version here and the last installs
@@ -48,7 +49,7 @@ step like rustup).
 ## Update
 
 ```sh
-dot update                  # or: bash ~/dotfiles/install.sh
+dot update
 ```
 
 The same command pulls this repo (skipped if you have local changes),
@@ -67,10 +68,10 @@ Every commit on main that passes CI gets a dated version, like
 that lists what changed.
 
 ```sh
-dot version   # or: bash ~/dotfiles/install.sh --version
+dot version
 ```
 
-If a change breaks something, revert it on main and run `install.sh` again.
+If a change breaks something, revert it on main and run `dot update` again.
 
 ## What gets installed
 
@@ -133,7 +134,7 @@ On the Mac's built-in keyboard it's Caps Lock only. The key map and Mac and Wind
 ## Troubleshooting
 
 - **A new command isn't found:** open a new terminal, or run the `eval` line
-  the installer prints.
+  `dot update` prints.
 - **Icons show as boxes:** use a [Nerd Font][nerdfont] in your terminal. On
   Windows Terminal, set it for the WSL profile under
   [Appearance > Font face][wt-font].

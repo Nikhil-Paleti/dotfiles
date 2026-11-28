@@ -1,5 +1,5 @@
 # Homebrew as the current user (its installer may prompt), then on PATH for future shells.
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step Homebrew
 brew_new=false
 if ! have brew; then

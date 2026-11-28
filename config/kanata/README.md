@@ -27,7 +27,7 @@ z x c v b   n m , . /   ->   } ) ] > +   _ - & | \
 
 ## Mac
 
-1. Plug the keyboard in and run `bash install.sh` in a terminal. It asks for
+1. Plug the keyboard in and run `dot update` in a terminal. It asks for
    your password once and installs the Karabiner driver 6.2.0, `kanata` 1.12.0
    and the LaunchDaemons that start them at boot.
 2. When it opens a System Settings window, do what the terminal says, then
@@ -45,7 +45,7 @@ z x c v b   n m , . /   ->   } ) ] > +   _ - & | \
 
 ## Windows
 
-1. In WSL, run `bash install.sh`. It copies the config to
+1. In WSL, run `dot update`. It copies the config to
    `%APPDATA%\kanata\kanata.kbd`, so Kanata doesn't need WSL running.
 2. In PowerShell, run `winget install jtroo.kanata_gui`.
 3. In a new PowerShell window, run this once. It starts Kanata now and at
@@ -60,7 +60,7 @@ Start-Process $kanata -ArgumentList "--cfg", "`"$env:APPDATA\kanata\kanata.kbd`"
 ```
 <!-- markdownlint-enable MD013 -->
 
-After `install.sh` changes the config, pick Reload in the tray menu.
+After `dot update` changes the config, pick Reload in the tray menu.
 
 ## When it misbehaves
 

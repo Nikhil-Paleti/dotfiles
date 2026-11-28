@@ -1,4 +1,4 @@
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 install_group Neovim
 # LazyVim needs Neovim 0.11.2+ with LuaJIT. Probe without user config, plugins, swap or ShaDa.
 nvim --headless -u NONE -i NONE --noplugin -n \

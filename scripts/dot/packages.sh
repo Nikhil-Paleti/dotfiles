@@ -1,5 +1,5 @@
 # `dot list`, `dot add` and `dot remove`: the tools in packages.txt. add and remove change the
-# [Added tools] group there and install or uninstall on this machine; install.sh does the rest
+# [Added tools] group there and install or uninstall on this machine; dot update does the rest
 # on every machine that pulls the change.
 # shellcheck disable=SC2154 # globals come from the files sourced below
 dot_pkg_setup() {
@@ -38,7 +38,7 @@ dot_list() {
         mark='✓' status="$(short_path "$where")"
         [[ "$route" == script ]] || status+=", not from $(dot_pkg_manager "$route")"
       elif [[ "$route" == script && "${pkg_cmd[i]}" == - ]]; then
-        mark='✓' status='set up by install.sh'
+        mark='✓' status='set up by dot update'
       else
         mark='✗' status='missing; run dot update'
       fi
