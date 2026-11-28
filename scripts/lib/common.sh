@@ -52,38 +52,3 @@ load_brew() {
     if [[ -x "$prefix/bin/brew" ]]; then export PATH="$prefix/bin:$prefix/sbin:$PATH"; return; fi
   done
 }
-
-# Append "MARKER\nLINE" to RC unless grep -E PATTERN already matches in it.
-dotfiles_rc_changes=()
-rc_add() {
-  local rc=$1 pattern=$2 line=$3 marker=${4:-'# Added by dotfiles install.sh'}
-  if grep -Eq -- "$pattern" "$rc" 2>/dev/null; then detail "Already in $rc: $line"; return; fi
-  mkdir -p "$(dirname "$rc")"
-  printf '\n%s\n%s\n' "$marker" "$line" >>"$rc"
-  detail "Added to $rc: $line"
-  dotfiles_rc_changes+=("$rc")
-}
-# Like rc_add, but a missing line goes above the first line matching ANCHOR (and this installer's
-# comment over it), for lines that must stay last. Without the anchor it is appended.
-rc_add_before() {
-  local rc="$1" pattern="$2" line="$3" anchor="$4" staged="${_dotfiles_download_dir:?}/rc-insert"
-  if grep -Eq "$pattern" "$rc" 2>/dev/null || ! grep -Eq "$anchor" "$rc" 2>/dev/null; then
-    rc_add "$rc" "$pattern" "$line"
-    return
-  fi
-  ANCHOR="$anchor" LINE="$line" awk '
-    { lines[NR] = $0 }
-    END {
-      marker = "# Added by dotfiles install.sh"
-      for (i = 1; i <= NR; i++) if (lines[i] ~ ENVIRON["ANCHOR"]) break
-      at = (i > 1 && lines[i - 1] == marker) ? i - 1 : i
-      for (j = 1; j <= NR; j++) {
-        if (j == at) printf "%s\n%s\n\n", marker, ENVIRON["LINE"]
-        print lines[j]
-      }
-    }' "$rc" >"$staged"
-  # Write through the file so its permissions and any symlink stay.
-  cat "$staged" >"$rc"
-  detail "Added to $rc, above $anchor: $line"
-  dotfiles_rc_changes+=("$rc")
-}

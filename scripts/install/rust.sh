@@ -31,7 +31,7 @@ elif have cargo || have rustc; then
   fi
 else
   rustup_init="$_dotfiles_download_dir/rustup-init.sh"
-  # What sh.rustup.rs serves, from rustup's own release host. Startup files are handled below.
+  # What sh.rustup.rs serves, from rustup's own release host. Startup files are left alone.
   curl --proto '=https' --tlsv1.2 -fsSL https://static.rust-lang.org/rustup/rustup-init.sh -o "$rustup_init"
   run sh "$rustup_init" -y --no-modify-path --profile default --default-toolchain stable </dev/null
   cargo_on_path
@@ -54,17 +54,7 @@ if ! rust-analyzer --version >/dev/null 2>&1; then
       'Install it with the package manager that installed Rust (Homebrew: brew install rust-analyzer).'
   fi
 fi
-# cargo install puts tools in cargo's bin, so it goes first on PATH, as rustup's own setup does.
-# Skipped if a startup file already loads rustup's env file or names that folder.
-cargo_checked=("$shell_rc")
-[[ "$login_shell" != zsh ]] || cargo_checked=("${ZDOTDIR:-$HOME}/.zshenv" "$shell_rc")
-if cargo_found=$(grep -Els '\.cargo/(env|bin)' "${cargo_checked[@]}" || true); [[ -n "$cargo_found" ]]; then
-  detail "${cargo_found%%$'\n'*} already sets up cargo's PATH."
-else
-  # shellcheck disable=SC2016 # written literally; expands when the shell starts
-  rc_add "$shell_rc" '^# Cargo tools on PATH \(added by dotfiles install\.sh\)$' \
-    'case ":$PATH:" in *":${CARGO_HOME:-$HOME/.cargo}/bin:"*) ;; *) export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" ;; esac' \
-    '# Cargo tools on PATH (added by dotfiles install.sh)'
-fi
+# cargo's bin goes first on PATH in new shells through config/shell/path.sh, as rustup's own
+# setup would put it.
 cargo_version=$(cargo --version)
 ok "${cargo_version%% (*}${rust_note:+, $rust_note}"

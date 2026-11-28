@@ -1,0 +1,10 @@
+# Added by dotfiles install.sh
+export EDITOR=nvim VISUAL=nvim
+
+eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv bash)"
+# Added by dotfiles install.sh
+eval "$(atuin init bash --disable-up-arrow)"
+alias x=y
+
+# Shell setup from the dotfiles repo (added by dot install)
+if [ -r "$HOME/old/place/config/shell/init.bash" ]; then . "$HOME/old/place/config/shell/init.bash"; fi

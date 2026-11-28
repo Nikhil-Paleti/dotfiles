@@ -1,0 +1,6 @@
+# my own login setup
+export X=1
+
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+eval "$("/opt/homebrew/bin/brew" shellenv)"

@@ -1,0 +1,35 @@
+# my own setup
+alias ll="ls -la"
+export FOO=bar
+
+eval "$("/opt/homebrew/bin/brew" shellenv)"
+
+# Mason tools on PATH (added by dotfiles install.sh)
+case ":$PATH:" in *":${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin:"*) ;; *) export PATH="$PATH:${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin" ;; esac
+
+# Cargo tools on PATH (added by dotfiles install.sh)
+case ":$PATH:" in *":${CARGO_HOME:-$HOME/.cargo}/bin:"*) ;; *) export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" ;; esac
+
+# Added by dotfiles install.sh
+export EDITOR=nvim VISUAL=nvim
+
+# Added by dotfiles install.sh
+[[ $- == *i* && -f "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh" ]] && source -- "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh" --attach=none
+
+# Added by dotfiles install.sh
+eval "$(atuin init bash)"
+
+# Added by dotfiles install.sh
+eval "$(starship init bash)"
+
+# Added by dotfiles install.sh
+eval "$(zoxide init bash)"
+
+# Added by dotfiles install.sh
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+
+# Added by dotfiles install.sh
+[[ ! ${BLE_VERSION-} ]] || ble-attach
+
+# mine, after
+alias gs="git status"
