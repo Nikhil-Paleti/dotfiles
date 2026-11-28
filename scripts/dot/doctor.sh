@@ -5,7 +5,7 @@ dot_doctor() {
   [[ $# -eq 0 ]] || { echo 'Usage: dot doctor  (dot doctor --help)' >&2; return 2; }
   source "$DOTFILES_ROOT/scripts/lib/common.sh"
   source "$DOTFILES_ROOT/scripts/platform.sh"
-  source "$DOTFILES_ROOT/scripts/components.sh"
+  source "$DOTFILES_ROOT/scripts/lib/packages.sh"
   source "$DOTFILES_ROOT/scripts/version.sh"
   # Tools that are installed but not loaded in this shell (Homebrew, Mason, cargo), as install.sh
   # finds them. A new shell finding them is the Shell startup check.
@@ -13,6 +13,7 @@ dot_doctor() {
   local cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
   [[ ! -d "$cargo_bin" ]] || case ":$PATH:" in *":$cargo_bin:"*) ;; *) PATH="$cargo_bin:$PATH" ;; esac
   source "$DOTFILES_ROOT/scripts/dot/kb.sh"
+  pkg_load
 
   local problems=0
   # A failed check: the ✗ line, then what to do about it.
@@ -37,15 +38,18 @@ dot_doctor() {
   step Homebrew
   if have brew; then ok; else doctor_fail 'not found' 'Run dot update.'; fi
 
+  # Every package-manager tool in packages.txt for this system (Rust, scout and ble.sh have their
+  # own checks): its command runs, or, for one with no command, its package manager has it.
   step Tools
-  local item tool missing=() count=0
-  for item in "${requirements[@]}"; do
-    tool=${item%%:*}
-    [[ -n "$tool" ]] || continue
+  local i missing=() count=0
+  for ((i = 0; i < pkg_count; i++)); do
+    pkg_here "$i" || continue
+    case "$(pkg_route "$i")" in rustup|script) continue ;; esac
     count=$((count + 1))
-    have "$tool" || missing+=("$tool")
+    if [[ "${pkg_cmd[i]}" != - ]]; then have "${pkg_cmd[i]}" || missing+=("${pkg_name[i]}")
+    else pkg_managed "$i" || missing+=("${pkg_name[i]}"); fi
   done
-  if [[ ${#missing[@]} -eq 0 ]]; then ok "$count commands"
+  if [[ ${#missing[@]} -eq 0 ]]; then ok "$count tools"
   else doctor_fail "missing ${missing[*]}" 'Run dot update.'; fi
 
   step Rust
@@ -88,13 +92,6 @@ dot_doctor() {
     grep -Eq -- "$pattern" "$shell_rc" 2>/dev/null || gaps+=("${pattern//\\/}")
   done
   if [[ "$login_shell" == bash && ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh" ]]; then gaps+=(ble.sh); fi
-  if [[ "$login_shell" == zsh ]] && have brew; then
-    local brew_installed
-    brew_installed=$(brew list --formula -1 2>/dev/null || true)
-    for item in "${zsh_plugins[@]}"; do
-      grep -qxF -- "${item#*:}" <<<"$brew_installed" || gaps+=("${item#*:}")
-    done
-  fi
   cmp -s "$DOTFILES_ROOT/config/atuin/config.toml" "${ATUIN_CONFIG_DIR:-$HOME/.atuin}/config.toml" || gaps+=('Atuin config')
   cmp -s "$DOTFILES_ROOT/config/starship/starship.toml" "${STARSHIP_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml}" ||
     gaps+=('Starship config')

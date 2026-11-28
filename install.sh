@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Update this repo, install missing tools, update managed tools, and apply the repo Neovim, Atuin,
-# and shell configs. Rerun it to update everything.
+# Update this repo, install and upgrade the tools in packages.txt, and apply the repo Neovim,
+# Atuin, and shell configs. Rerun it to update everything.
 # Usage: bash install.sh [--verbose]   show every command's output (or DOTFILES_VERBOSE=1)
 #        bash install.sh --version     this checkout's version and the last installs here
 # Run as a normal user; system setup may request sudo. Your default shell is unchanged.
@@ -24,20 +24,29 @@ source "$DOTFILES_ROOT/scripts/platform.sh"
 source "$DOTFILES_ROOT/scripts/version.sh"
 source "$DOTFILES_ROOT/scripts/pull.sh"
 source "$DOTFILES_ROOT/scripts/discover.sh"
-source "$DOTFILES_ROOT/scripts/components.sh"
+source "$DOTFILES_ROOT/scripts/lib/packages.sh"
+pkg_load
 source "$DOTFILES_ROOT/scripts/lib/temp.sh"
 source "$DOTFILES_ROOT/scripts/install/prerequisites.sh"
 source "$DOTFILES_ROOT/scripts/install/homebrew.sh"
 source "$DOTFILES_ROOT/scripts/install/mason-path.sh"
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1
 source "$DOTFILES_ROOT/scripts/update.sh"
-install_tools 'Core tools' "${core_tools[@]}"
+# Each install_group installs the missing tools in one [group] of packages.txt.
+install_group 'Core tools'
 source "$DOTFILES_ROOT/scripts/install/neovim.sh"
-install_tools 'Search tools' "${search_tools[@]}"
-install_tools 'Python and Node' "${language_tools[@]}"
+install_group 'Search tools'
+install_group 'Python and Node'
 source "$DOTFILES_ROOT/scripts/install/rust.sh"
 source "$DOTFILES_ROOT/scripts/install/scout.sh"
-install_tools 'Formatters and linters' "${format_tools[@]}"
+install_group 'Formatters and linters'
+# Every other group, such as [Added tools] from dot add, in file order, skipping empty ones.
+for group in "${pkg_groups[@]}"; do
+  case "$group" in
+    'Core tools'|Neovim|'Search tools'|'Python and Node'|Rust|scout|'Formatters and linters'|'Shell tools'|'zsh plugins') ;;
+    *) ! pkg_group_here "$group" || install_group "$group" ;;
+  esac
+done
 source "$DOTFILES_ROOT/scripts/install/shell.sh"
 source "$DOTFILES_ROOT/scripts/install/dot.sh"
 source "$DOTFILES_ROOT/scripts/install/keyboard.sh"

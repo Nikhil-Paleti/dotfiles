@@ -19,7 +19,10 @@ dot: this dotfiles repo, from any folder.
 Usage: dot <command> [options]
 
 Commands:
-  update     pull this repo and rerun the installer
+  list       every tool in packages.txt and whether it's installed here
+  add        install a tool and add it to packages.txt
+  remove     uninstall a tool you added and take it out of packages.txt
+  update     pull this repo, upgrade every tool and rerun the installer
   kb         start, stop, restart or check the keyboard layer
   doctor     check each installed piece and say what's broken
   version    this checkout's version and the last installs here
@@ -30,8 +33,47 @@ HELP
     update) cat <<'HELP' ;;
 Usage: dot update [--verbose]
 
-Pulls this repo, then reruns install.sh, which only changes what is out of date.
+Pulls this repo, then reruns install.sh: it upgrades every tool in packages.txt that its
+package manager installed, installs what is missing, and only changes what is out of date.
   -v, --verbose   show every command's output
+HELP
+    list) cat <<'HELP' ;;
+Usage: dot list
+
+Every tool in packages.txt, by group, with how it installs on this system and what is
+installed now: ✓ installed, ✗ missing (dot update installs it), – not for this system.
+HELP
+    add) cat <<'HELP' ;;
+Usage: dot add <tool> [options]
+
+Installs a tool here and adds it to [Added tools] in packages.txt. Commit and push that
+file; dot update then installs the tool on your other machines and keeps it upgraded.
+With no options it is the Homebrew formula of that name, on macOS and Linux.
+
+  --brew NAME     the Homebrew formula is called NAME
+  --cargo CRATE   install with cargo install CRATE instead
+  --mac HOW       how it installs on macOS (overrides the two above there)
+  --linux HOW     how it installs on Linux and WSL
+  --cmd NAME      the command it puts on PATH (default: found after the install;
+                  - for none, like an app)
+
+HOW is brew:NAME, cask:NAME (macOS apps), apt:NAME (Linux, with sudo),
+cargo:CRATE, or - for "not on this system".
+
+Examples:
+  dot add jq
+  dot add ripgrep-all --cmd rga
+  dot add ghostty --mac cask:ghostty --linux -
+  dot add cargo-nextest --cargo cargo-nextest
+HELP
+    remove|rm) cat <<'HELP' ;;
+Usage: dot remove <tool> [--keep]
+
+Uninstalls a tool you added with dot add, with the package manager that installed it,
+and takes it out of packages.txt. Commit and push that file. Other machines keep their
+copy, no longer upgraded. Tools in the other groups are part of the setup, so this
+refuses them; delete their line in packages.txt by hand if you're sure.
+  --keep   leave it installed here, only take it off the list
 HELP
     kb|keyboard) cat <<'HELP' ;;
 Usage: dot kb [status|start|stop|restart]
@@ -62,6 +104,9 @@ cmd=${1:-help}
 [[ $# -eq 0 ]] || shift
 case "$cmd" in
   help|-h|--help) dot_help "$@" ;;
+  list|ls) if is_help "${1:-}"; then dot_help list; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_list "$@"; fi ;;
+  add) if is_help "${1:-}"; then dot_help add; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_add "$@"; fi ;;
+  remove|rm) if is_help "${1:-}"; then dot_help remove; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_remove "$@"; fi ;;
   update) if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then dot_help update; else exec bash "$DOTFILES_ROOT/install.sh" "$@"; fi ;;
   version|--version|-V) if is_help "${1:-}"; then dot_help version; else exec bash "$DOTFILES_ROOT/install.sh" --version; fi ;;
   kb|keyboard) if is_help "${1:-}"; then dot_help kb; else source "$DOTFILES_ROOT/scripts/dot/kb.sh"; dot_kb "$@"; fi ;;

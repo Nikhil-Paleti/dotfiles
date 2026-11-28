@@ -20,7 +20,10 @@ in your shell history.
 The installer links `dot` into `~/.local/bin`, so it works from any folder.
 
 ```sh
-dot update                  # pull this repo and rerun the installer
+dot list                    # every tool and whether it's installed here
+dot add jq                  # install a tool and add it to packages.txt
+dot remove jq               # uninstall it and take it off the list
+dot update                  # pull this repo, upgrade every tool, rerun the installer
 dot kb status               # is the keyboard layer running? (also start, stop)
 dot doctor                  # check every piece and say what's broken
 dot version                 # version here and the last installs
@@ -29,6 +32,18 @@ dot --help                  # every command; dot kb --help for one
 
 `dot kb` asks launchd on the Mac, or Windows from WSL, what's running now.
 `dot kb stop` lasts until `dot kb start` or the next restart (Windows: login).
+
+## Packages
+
+Every tool is one line in [packages.txt](packages.txt): its command and how
+it installs on macOS and on Linux (Homebrew, a cask, apt, cargo, or its own
+step like rustup).
+
+- `dot add <tool>` installs the Homebrew formula of that name and adds it
+  under `[Added tools]`. Other routes: `dot add --help`.
+- Commit and push `packages.txt`. `dot update` on another machine installs
+  the new tool and keeps it upgraded.
+- `dot remove` only takes out tools you added. Other machines keep their copy.
 
 ## Update
 
@@ -76,8 +91,8 @@ If a change breaks something, revert it on main and run `install.sh` again.
 | Languages  | Python, uv, Node.js, npm, Rust via [rustup][rustup]    |
 | Formatters | StyLua, shfmt, ShellCheck, Ruff                        |
 
-The Homebrew list is [scripts/components.sh](scripts/components.sh). A tool
-already installed another way is reused, not upgraded. Startup lines are added
+The list is [packages.txt](packages.txt). A tool already installed another
+way is reused, not upgraded. Startup lines are added
 to `~/.bashrc` or `~/.zshrc` once, and your default shell stays as it is.
 
 ## Neovim
