@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Links the dot command into ~/.local/bin and puts that folder on PATH. Nothing else: no
-# packages, no configs. Then run dot update, which installs every tool in packages.txt and
+# packages, no configs. Then run dot install, which installs every tool in packages.txt and
 # applies the configs (scripts/setup.sh).
 # Usage: bash install.sh
 set -euo pipefail
@@ -12,7 +12,7 @@ readonly DOTFILES_ROOT
 case "${1:-}" in
   '') ;;
   -h|--help) sed -n '2,5p' "$DOTFILES_ROOT/install.sh"; exit 0 ;;
-  *) echo 'Usage: bash install.sh  (then dot update)' >&2; exit 2 ;;
+  *) echo 'Usage: bash install.sh  (then dot install)' >&2; exit 2 ;;
 esac
 source "$DOTFILES_ROOT/scripts/lib/common.sh"
 source "$DOTFILES_ROOT/scripts/platform.sh"

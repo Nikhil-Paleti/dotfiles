@@ -1,5 +1,5 @@
 # `dot list`, `dot add` and `dot remove`: the tools in packages.txt. add and remove change the
-# [Added tools] group there and install or uninstall on this machine; dot update does the rest
+# [Added tools] group there and install or uninstall on this machine; dot install does the rest
 # on every machine that pulls the change.
 # shellcheck disable=SC2154 # globals come from the files sourced below
 dot_pkg_setup() {
@@ -38,9 +38,9 @@ dot_list() {
         mark='✓' status="$(short_path "$where")"
         [[ "$route" == script ]] || status+=", not from $(dot_pkg_manager "$route")"
       elif [[ "$route" == script && "${pkg_cmd[i]}" == - ]]; then
-        mark='✓' status='set up by dot update'
+        mark='✓' status='set up by dot install'
       else
-        mark='✗' status='missing; run dot update'
+        mark='✗' status='missing; run dot install'
       fi
       printf '  %s %-24s %-28s %s\n' "$mark" "${pkg_name[i]}" "$route" "$status"
     done
@@ -80,7 +80,7 @@ dot_add() {
   # Install it here first, so a typo in a package name never reaches packages.txt.
   source "$DOTFILES_ROOT/scripts/lib/temp.sh"
   pkg_group+=("$pkg_added_group") pkg_name+=("$name") pkg_cmd+=("${cmd:--}") pkg_mac+=("$mac") pkg_linux+=("$linux")
-  pkg_shell+=(any) pkg_line+=(0)
+  pkg_shell+=(any) pkg_needs+=("") pkg_line+=(0)
   local i=$pkg_count route
   pkg_count=$((pkg_count + 1))
   route=$(pkg_route "$i")
@@ -122,7 +122,7 @@ dot_add() {
   # Write through the file so its permissions and any symlink stay.
   cat "$staged" >"$pkg_file"
   pkg_load
-  echo "Added $name to packages.txt. Commit and push it, then dot update installs it on your other machines."
+  echo "Added $name to packages.txt. Commit and push it, then run dot install on your other machines."
 }
 
 dot_remove() {
@@ -142,6 +142,12 @@ dot_remove() {
   [[ "${pkg_group[i]}" == "$pkg_added_group" ]] ||
     die "$name is part of the setup, under [${pkg_group[i]}], and the configs here rely on it." \
       'dot remove only takes out tools from [Added tools]. To drop this one anyway, delete its line in packages.txt.'
+  local j need users=()
+  for ((j = 0; j < pkg_count; j++)); do
+    for need in ${pkg_needs[j]//,/ }; do [[ "$need" != "$name" ]] || users+=("${pkg_name[j]}"); done
+  done
+  [[ ${#users[@]} -eq 0 ]] ||
+    die "${users[*]} needs $name (needs: in packages.txt). Take $name out of that line first."
   route=$(pkg_route "$i")
   if [[ "$keep" == true ]]; then
     :

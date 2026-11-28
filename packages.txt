@@ -1,8 +1,9 @@
-# Every tool dot update sets up, one per line, under a [group] that it installs
+# Every tool dot install sets up, one per line, under a [group] that it installs
 # in order. dot add and dot remove edit the [Added tools] group; dot list shows it all.
 #
 # Columns: tool, the command it puts on PATH (- for none), how it installs on macOS, how it
-# installs on Linux (WSL included), and optionally bash or zsh for a tool only that shell gets.
+# installs on Linux (WSL included). Then, optionally: bash or zsh for a tool only that shell
+# gets, and needs:a,b for the tools it relies on, which dot install <tool> installs with it.
 # How it installs:
 #   brew:NAME   Homebrew formula       cask:NAME   Homebrew cask (macOS)
 #   apt:NAME    apt package (Linux)    cargo:NAME  crate, with cargo install
@@ -12,18 +13,18 @@
 
 [Core tools]
 git                       git           brew:git                  brew:git
-jj                        jj            brew:jj                   brew:jj
-gh                        gh            brew:gh                   brew:gh
+jj                        jj            brew:jj                   brew:jj  needs:git
+gh                        gh            brew:gh                   brew:gh  needs:git
 curl                      curl          brew:curl                 brew:curl
 bazelisk                  bazelisk      brew:bazelisk             brew:bazelisk
 
 [Neovim]
-neovim                    nvim          brew:neovim               brew:neovim
+neovim                    nvim          brew:neovim               brew:neovim  needs:git,ripgrep,fd,fzf,lazygit,tree-sitter-cli,node,python,stylua,shfmt,shellcheck,ruff,scout
 
 [Search tools]
 ripgrep                   rg            brew:ripgrep              brew:ripgrep
 fd                        fd            brew:fd                   brew:fd
-lazygit                   lazygit       brew:lazygit              brew:lazygit
+lazygit                   lazygit       brew:lazygit              brew:lazygit  needs:git
 fzf                       fzf           brew:fzf                  brew:fzf
 
 [Python and Node]
@@ -35,7 +36,7 @@ node                      node          brew:node                 brew:node
 rust                      cargo         rustup                    rustup
 
 [scout]
-scout                     scout         script                    script
+scout                     scout         script                    script  needs:git,rust
 
 [Formatters and linters]
 tree-sitter-cli           tree-sitter   brew:tree-sitter-cli      brew:tree-sitter-cli

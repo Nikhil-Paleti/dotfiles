@@ -24,10 +24,10 @@ elif have cargo || have rustc; then
     'Install cargo with the same package manager, or remove that rustc so rustup can install both; then rerun.'
   if have brew && brew list --formula --versions rust >/dev/null 2>&1; then
     rust_note="Homebrew's rust, not upgraded"
-    detail 'To switch to rustup: brew uninstall rust, then run dot update.'
+    detail 'To switch to rustup: brew uninstall rust, then run dot install.'
   else
     rust_note="not from rustup ($rust_path), not upgraded"
-    detail 'To switch to rustup, remove that install, then run dot update.'
+    detail 'To switch to rustup, remove that install, then run dot install.'
   fi
 else
   rustup_init="$_dotfiles_download_dir/rustup-init.sh"

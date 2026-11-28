@@ -1,4 +1,4 @@
-# Bring this dotfiles checkout up to date first, so one `dot update` updates everything.
+# Bring this dotfiles checkout up to date first, so one `dot install` updates everything.
 # Fast-forward only: with local changes, another branch or no network, the run goes on as is.
 # Works in a plain git checkout and in a jj repo colocated with git.
 # shellcheck disable=SC2154 # dotfiles_args comes from scripts/setup.sh

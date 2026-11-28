@@ -10,7 +10,7 @@ On macOS, run `xcode-select --install` and let it finish first.
 ```sh
 git clone https://github.com/Nikhil-Paleti/dotfiles.git ~/dotfiles
 bash ~/dotfiles/install.sh     # links the dot command, nothing else
-~/.local/bin/dot update        # installs every tool and config
+~/.local/bin/dot install       # installs every tool and config
 ```
 
 Then open a new terminal. On a new machine, run `atuin import auto` to bring
@@ -21,41 +21,46 @@ in your shell history.
 `install.sh` links `dot` into `~/.local/bin`, so it works from any folder.
 
 ```sh
+dot install                 # pull this repo, install and upgrade every tool and config
+dot install neovim          # just Neovim and the tools it needs
 dot list                    # every tool and whether it's installed here
-dot add jq                  # install a tool and add it to packages.txt
+dot add jq                  # install a new tool and add it to packages.txt
 dot remove jq               # uninstall it and take it off the list
-dot update                  # pull this repo, install and upgrade every tool and config
 dot kb status               # is the keyboard layer running? (also start, stop)
 dot doctor                  # check every piece and say what's broken
 dot version                 # version here and the last installs
 dot --help                  # every command; dot kb --help for one
 ```
 
+`dot update` is another name for `dot install`.
+
 `dot kb` asks launchd on the Mac, or Windows from WSL, what's running now.
 `dot kb stop` lasts until `dot kb start` or the next restart (Windows: login).
 
 ## Packages
 
-Every tool is one line in [packages.txt](packages.txt): its command and how
-it installs on macOS and on Linux (Homebrew, a cask, apt, cargo, or its own
-step like rustup).
+Every tool is one line in [packages.txt](packages.txt): its command, how it
+installs on macOS and on Linux (Homebrew, a cask, apt, cargo, or its own step
+like rustup), and what it needs, like `needs:git,rust` for scout.
+`dot install <tool>` installs those first.
 
 - `dot add <tool>` installs the Homebrew formula of that name and adds it
   under `[Added tools]`. Other routes: `dot add --help`.
-- Commit and push `packages.txt`. `dot update` on another machine installs
+- Commit and push `packages.txt`. `dot install` on another machine installs
   the new tool and keeps it upgraded.
 - `dot remove` only takes out tools you added. Other machines keep their copy.
 
 ## Update
 
 ```sh
-dot update
+dot install
 ```
 
-The same command pulls this repo (skipped if you have local changes),
-upgrades the tools and moves every Neovim plugin to the version in
-`config/nvim/lazy-lock.json`. After `:Lazy update`, commit that file so your
-other machines get the same versions. Add `--verbose` to see every command.
+The install command also updates. It pulls this repo (skipped if you have
+local changes), upgrades the tools and moves every Neovim plugin to the
+version in `config/nvim/lazy-lock.json`. After `:Lazy update`, commit that
+file so your other machines get the same versions. Add `--verbose` to see
+every command.
 
 > [!WARNING]
 > Each run replaces `~/.config/nvim`. Edit the config in this repo, not the
@@ -71,7 +76,7 @@ that lists what changed.
 dot version
 ```
 
-If a change breaks something, revert it on main and run `dot update` again.
+If a change breaks something, revert it on main and run `dot install` again.
 
 ## What gets installed
 
@@ -134,7 +139,7 @@ On the Mac's built-in keyboard it's Caps Lock only. The key map and Mac and Wind
 ## Troubleshooting
 
 - **A new command isn't found:** open a new terminal, or run the `eval` line
-  `dot update` prints.
+  `dot install` prints.
 - **Icons show as boxes:** use a [Nerd Font][nerdfont] in your terminal. On
   Windows Terminal, set it for the WSL profile under
   [Appearance > Font face][wt-font].

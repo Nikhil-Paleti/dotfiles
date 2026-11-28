@@ -1,4 +1,4 @@
-# Upgrade what packages.txt lists for this system (nothing else): Homebrew formulas and casks in
+# Upgrade what packages.txt lists for this system and this run picked (nothing else): Homebrew formulas and casks in
 # one brew call each, then apt packages. Only tools their package manager installed are touched;
 # later steps install what is missing. cargo crates upgrade in their install step (cargo install).
 # shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
@@ -9,7 +9,7 @@ brew list --formula -1 >/dev/null || die 'brew list failed; run brew doctor, the
 pkg_forget
 formulas=() casks=() apt_packages=()
 for ((i = 0; i < pkg_count; i++)); do
-  if ! pkg_here "$i" || ! pkg_managed "$i"; then continue; fi
+  if ! pkg_here "$i" || ! pkg_wanted "$i" || ! pkg_managed "$i"; then continue; fi
   route=$(pkg_route "$i")
   case "$route" in
     # Under the name Homebrew installed it as (python is python@3.13), once each.

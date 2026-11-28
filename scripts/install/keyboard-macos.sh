@@ -220,9 +220,9 @@ else
   esac
   case "$kanata_state" in
     ok) ;;
-    grab-failed) warn 'Remove kanata (-) from Input Monitoring and Accessibility, then run dot update in a terminal to add it back.' ;;
-    none) warn 'Run dot update in a terminal to start it.' ;;
-    *) warn 'Run dot update in a terminal; it walks you through each System Settings window.' ;;
+    grab-failed) warn 'Remove kanata (-) from Input Monitoring and Accessibility, then run dot install in a terminal to add it back.' ;;
+    none) warn 'Run dot install in a terminal to start it.' ;;
+    *) warn 'Run dot install in a terminal; it walks you through each System Settings window.' ;;
   esac
   if [[ "$kb_fresh" == true ]]; then
     note 'Hold Left Ctrl + Space + Esc together to quit Kanata if the keyboard ever misbehaves.'

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy the files install.sh and dot update write (shell startup files and tool configs) into $1,
+# Copy the files install.sh and dot install write (shell startup files and tool configs) into $1,
 # so CI can compare the first and second runs.
 set -euo pipefail
 dest="$1"
