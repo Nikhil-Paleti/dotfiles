@@ -1,7 +1,7 @@
 # Rust via rustup, the official per-user installer, or updated when rustup manages it. A Rust
 # that rustup doesn't manage (Homebrew's rust, apt's cargo) is reused as is: rustup warns
 # against installing beside one. Then cargo's bin goes on PATH for future shells.
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step Rust
 cargo_home="${CARGO_HOME:-$HOME/.cargo}"
 case "$cargo_home" in /*) ;; *) die 'CARGO_HOME must be an absolute path.' ;; esac
@@ -24,10 +24,10 @@ elif have cargo || have rustc; then
     'Install cargo with the same package manager, or remove that rustc so rustup can install both; then rerun.'
   if have brew && brew list --formula --versions rust >/dev/null 2>&1; then
     rust_note="Homebrew's rust, not upgraded"
-    detail 'To switch to rustup: brew uninstall rust, then rerun bash install.sh.'
+    detail 'To switch to rustup: brew uninstall rust, then run dot install.'
   else
     rust_note="not from rustup ($rust_path), not upgraded"
-    detail 'To switch to rustup, remove that install, then rerun bash install.sh.'
+    detail 'To switch to rustup, remove that install, then run dot install.'
   fi
 else
   rustup_init="$_dotfiles_download_dir/rustup-init.sh"

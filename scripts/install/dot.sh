@@ -1,6 +1,6 @@
 # The dot command (bin/dot): linked into ~/.local/bin so it works from any folder, and that
 # folder put on PATH for future shells unless the startup file already names it.
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step 'dot command'
 dot_bin_dir="$HOME/.local/bin"
 dot_link="$dot_bin_dir/dot"

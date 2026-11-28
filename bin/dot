@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# dot: this dotfiles repo from any folder. install.sh links it to ~/.local/bin/dot.
+# dot: this dotfiles repo from any folder. install.sh links it to ~/.local/bin/dot;
+# dot install (scripts/setup.sh) installs everything else.
 # dot --help lists the commands; dot <command> --help explains one.
 set -euo pipefail
 # Follow the ~/.local/bin link back to the repo.
@@ -19,7 +20,12 @@ dot: this dotfiles repo, from any folder.
 Usage: dot <command> [options]
 
 Commands:
-  update     pull this repo and rerun the installer
+  install    pull this repo, install and upgrade every tool, apply the configs;
+             dot install <tool> does that for one tool and what it needs
+  update     the same as dot install
+  list       every tool in packages.txt and whether it's installed here
+  add        install a new tool and add it to packages.txt
+  remove     uninstall a tool you added and take it out of packages.txt
   kb         start, stop, restart or check the keyboard layer
   doctor     check each installed piece and say what's broken
   version    this checkout's version and the last installs here
@@ -27,11 +33,61 @@ Commands:
 
 dot <command> --help explains one command.
 HELP
-    update) cat <<'HELP' ;;
-Usage: dot update [--verbose]
+    install|update) cat <<'HELP' ;;
+Usage: dot install [tool...] [--verbose]
 
-Pulls this repo, then reruns install.sh, which only changes what is out of date.
+Pulls this repo, installs every tool in packages.txt that is missing, upgrades the ones
+their package manager installed, and applies the configs. Only changes what is out of date,
+so it is safe to run any time. On a new machine, after bash install.sh, this installs
+everything.
+
+With tool names, it does the same for only those tools and the tools they need (needs: in
+packages.txt), with their configs. The keyboard layer comes only with the full run.
+  dot install neovim   Neovim, its config and plugins, and the search tools,
+                       formatters and scout it uses
+  dot install scout    scout, with Rust to build it
+
   -v, --verbose   show every command's output
+
+dot update is another name for dot install.
+HELP
+    list) cat <<'HELP' ;;
+Usage: dot list
+
+Every tool in packages.txt, by group, with how it installs on this system and what is
+installed now: ✓ installed, ✗ missing (dot install installs it), – not for this system.
+HELP
+    add) cat <<'HELP' ;;
+Usage: dot add <tool> [options]
+
+Installs a tool here and adds it to [Added tools] in packages.txt. Commit and push that
+file; dot install then installs the tool on your other machines and keeps it upgraded.
+With no options it is the Homebrew formula of that name, on macOS and Linux.
+
+  --brew NAME     the Homebrew formula is called NAME
+  --cargo CRATE   install with cargo install CRATE instead
+  --mac HOW       how it installs on macOS (overrides the two above there)
+  --linux HOW     how it installs on Linux and WSL
+  --cmd NAME      the command it puts on PATH (default: found after the install;
+                  - for none, like an app)
+
+HOW is brew:NAME, cask:NAME (macOS apps), apt:NAME (Linux, with sudo),
+cargo:CRATE, or - for "not on this system".
+
+Examples:
+  dot add jq
+  dot add ripgrep-all --cmd rga
+  dot add ghostty --mac cask:ghostty --linux -
+  dot add cargo-nextest --cargo cargo-nextest
+HELP
+    remove|rm) cat <<'HELP' ;;
+Usage: dot remove <tool> [--keep]
+
+Uninstalls a tool you added with dot add, with the package manager that installed it,
+and takes it out of packages.txt. Commit and push that file. Other machines keep their
+copy, no longer upgraded. Tools in the other groups are part of the setup, so this
+refuses them; delete their line in packages.txt by hand if you're sure.
+  --keep   leave it installed here, only take it off the list
 HELP
     kb|keyboard) cat <<'HELP' ;;
 Usage: dot kb [status|start|stop|restart]
@@ -62,8 +118,11 @@ cmd=${1:-help}
 [[ $# -eq 0 ]] || shift
 case "$cmd" in
   help|-h|--help) dot_help "$@" ;;
-  update) if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then dot_help update; else exec bash "$DOTFILES_ROOT/install.sh" "$@"; fi ;;
-  version|--version|-V) if is_help "${1:-}"; then dot_help version; else exec bash "$DOTFILES_ROOT/install.sh" --version; fi ;;
+  list|ls) if is_help "${1:-}"; then dot_help list; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_list "$@"; fi ;;
+  add) if is_help "${1:-}"; then dot_help add; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_add "$@"; fi ;;
+  remove|rm) if is_help "${1:-}"; then dot_help remove; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_remove "$@"; fi ;;
+  install|update) if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then dot_help install; else exec bash "$DOTFILES_ROOT/scripts/setup.sh" "$@"; fi ;;
+  version|--version|-V) if is_help "${1:-}"; then dot_help version; else source "$DOTFILES_ROOT/scripts/version.sh"; dotfiles_show_version; fi ;;
   kb|keyboard) if is_help "${1:-}"; then dot_help kb; else source "$DOTFILES_ROOT/scripts/dot/kb.sh"; dot_kb "$@"; fi ;;
   doctor) if is_help "${1:-}"; then dot_help doctor; else source "$DOTFILES_ROOT/scripts/dot/doctor.sh"; dot_doctor "$@"; fi ;;
   *) printf 'dot: unknown command %s\n\n' "$cmd" >&2; dot_help >&2; exit 2 ;;

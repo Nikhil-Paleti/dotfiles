@@ -1,6 +1,6 @@
 # Dotfiles
 
-LazyVim, shell tools and a keyboard layer, set up by one Bash installer.
+LazyVim, shell tools and a keyboard layer, set up by the `dot` command.
 Works on macOS and Debian/Ubuntu Linux, including WSL2 (ARM64 and x86_64).
 
 ## Install
@@ -9,7 +9,8 @@ On macOS, run `xcode-select --install` and let it finish first.
 
 ```sh
 git clone https://github.com/Nikhil-Paleti/dotfiles.git ~/dotfiles
-bash ~/dotfiles/install.sh
+bash ~/dotfiles/install.sh     # links the dot command, nothing else
+~/.local/bin/dot install       # installs every tool and config
 ```
 
 Then open a new terminal. On a new machine, run `atuin import auto` to bring
@@ -17,29 +18,49 @@ in your shell history.
 
 ## The dot command
 
-The installer links `dot` into `~/.local/bin`, so it works from any folder.
+`install.sh` links `dot` into `~/.local/bin`, so it works from any folder.
 
 ```sh
-dot update                  # pull this repo and rerun the installer
+dot install                 # pull this repo, install and upgrade every tool and config
+dot install neovim          # just Neovim and the tools it needs
+dot list                    # every tool and whether it's installed here
+dot add jq                  # install a new tool and add it to packages.txt
+dot remove jq               # uninstall it and take it off the list
 dot kb status               # is the keyboard layer running? (also start, stop)
 dot doctor                  # check every piece and say what's broken
 dot version                 # version here and the last installs
 dot --help                  # every command; dot kb --help for one
 ```
 
+`dot update` is another name for `dot install`.
+
 `dot kb` asks launchd on the Mac, or Windows from WSL, what's running now.
 `dot kb stop` lasts until `dot kb start` or the next restart (Windows: login).
+
+## Packages
+
+Every tool is one line in [packages.txt](packages.txt): its command, how it
+installs on macOS and on Linux (Homebrew, a cask, apt, cargo, or its own step
+like rustup), and what it needs, like `needs:git,rust` for scout.
+`dot install <tool>` installs those first.
+
+- `dot add <tool>` installs the Homebrew formula of that name and adds it
+  under `[Added tools]`. Other routes: `dot add --help`.
+- Commit and push `packages.txt`. `dot install` on another machine installs
+  the new tool and keeps it upgraded.
+- `dot remove` only takes out tools you added. Other machines keep their copy.
 
 ## Update
 
 ```sh
-dot update                  # or: bash ~/dotfiles/install.sh
+dot install
 ```
 
-The same command pulls this repo (skipped if you have local changes),
-upgrades the tools and moves every Neovim plugin to the version in
-`config/nvim/lazy-lock.json`. After `:Lazy update`, commit that file so your
-other machines get the same versions. Add `--verbose` to see every command.
+The install command also updates. It pulls this repo (skipped if you have
+local changes), upgrades the tools and moves every Neovim plugin to the
+version in `config/nvim/lazy-lock.json`. After `:Lazy update`, commit that
+file so your other machines get the same versions. Add `--verbose` to see
+every command.
 
 > [!WARNING]
 > Each run replaces `~/.config/nvim`. Edit the config in this repo, not the
@@ -52,10 +73,10 @@ Every commit on main that passes CI gets a dated version, like
 that lists what changed.
 
 ```sh
-dot version   # or: bash ~/dotfiles/install.sh --version
+dot version
 ```
 
-If a change breaks something, revert it on main and run `install.sh` again.
+If a change breaks something, revert it on main and run `dot install` again.
 
 ## What gets installed
 
@@ -76,8 +97,8 @@ If a change breaks something, revert it on main and run `install.sh` again.
 | Languages  | Python, uv, Node.js, npm, Rust via [rustup][rustup]    |
 | Formatters | StyLua, shfmt, ShellCheck, Ruff                        |
 
-The Homebrew list is [scripts/components.sh](scripts/components.sh). A tool
-already installed another way is reused, not upgraded. Startup lines are added
+The list is [packages.txt](packages.txt). A tool already installed another
+way is reused, not upgraded. Startup lines are added
 to `~/.bashrc` or `~/.zshrc` once, and your default shell stays as it is.
 
 ## Neovim
@@ -118,7 +139,7 @@ On the Mac's built-in keyboard it's Caps Lock only. The key map and Mac and Wind
 ## Troubleshooting
 
 - **A new command isn't found:** open a new terminal, or run the `eval` line
-  the installer prints.
+  `dot install` prints.
 - **Icons show as boxes:** use a [Nerd Font][nerdfont] in your terminal. On
   Windows Terminal, set it for the WSL profile under
   [Appearance > Font face][wt-font].

@@ -4,7 +4,7 @@
 ;; keyboard (see the end of the file). The Mac's built-in keyboard has one spacebar, which
 ;; sends a plain spc and so passes through: there only Caps Lock opens the layer, and Alt and
 ;; Command stay as they are. Everything else on the keyboard is unchanged. The key map and setup steps are
-;; in config/kanata/README.md. install.sh copies this file into place.
+;; in config/kanata/README.md. dot install copies this file into place.
 
 ;; ---- Settings you might change ----------------------------------------------------------
 ;; Trigger keys: Kanata allows no variables in defsrc, so the two triggers are the first line

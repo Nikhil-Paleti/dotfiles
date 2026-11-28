@@ -1,0 +1,58 @@
+# Every tool dot install sets up, one per line, under a [group] that it installs
+# in order. dot add and dot remove edit the [Added tools] group; dot list shows it all.
+#
+# Columns: tool, the command it puts on PATH (- for none), how it installs on macOS, how it
+# installs on Linux (WSL included). Then, optionally: bash or zsh for a tool only that shell
+# gets, and needs:a,b for the tools it relies on, which dot install <tool> installs with it.
+# How it installs:
+#   brew:NAME   Homebrew formula       cask:NAME   Homebrew cask (macOS)
+#   apt:NAME    apt package (Linux)    cargo:NAME  crate, with cargo install
+#   rustup      Rust's own installer   script      its own step in scripts/install/
+#   -           not on this system
+# A command already on PATH from somewhere else is reused, not installed again.
+
+[Core tools]
+git                       git           brew:git                  brew:git
+jj                        jj            brew:jj                   brew:jj  needs:git
+gh                        gh            brew:gh                   brew:gh  needs:git
+curl                      curl          brew:curl                 brew:curl
+bazelisk                  bazelisk      brew:bazelisk             brew:bazelisk
+
+[Neovim]
+neovim                    nvim          brew:neovim               brew:neovim  needs:git,ripgrep,fd,fzf,lazygit,tree-sitter-cli,node,python,stylua,shfmt,shellcheck,ruff,scout
+
+[Search tools]
+ripgrep                   rg            brew:ripgrep              brew:ripgrep
+fd                        fd            brew:fd                   brew:fd
+lazygit                   lazygit       brew:lazygit              brew:lazygit  needs:git
+fzf                       fzf           brew:fzf                  brew:fzf
+
+[Python and Node]
+python                    python3       brew:python               brew:python
+uv                        uv            brew:uv                   brew:uv
+node                      node          brew:node                 brew:node
+
+[Rust]
+rust                      cargo         rustup                    rustup
+
+[scout]
+scout                     scout         script                    script  needs:git,rust
+
+[Formatters and linters]
+tree-sitter-cli           tree-sitter   brew:tree-sitter-cli      brew:tree-sitter-cli
+stylua                    stylua        brew:stylua               brew:stylua
+shfmt                     shfmt         brew:shfmt                brew:shfmt
+shellcheck                shellcheck    brew:shellcheck           brew:shellcheck
+ruff                      ruff          brew:ruff                 brew:ruff
+
+[Shell tools]
+atuin                     atuin         brew:atuin                brew:atuin
+starship                  starship      brew:starship             brew:starship
+zoxide                    zoxide        brew:zoxide               brew:zoxide
+ble.sh                    -             script                    script                    bash
+
+[zsh plugins]
+zsh-autosuggestions       -             brew:zsh-autosuggestions  brew:zsh-autosuggestions  zsh
+zsh-syntax-highlighting   -             brew:zsh-syntax-highlighting brew:zsh-syntax-highlighting zsh
+
+[Added tools]
