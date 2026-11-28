@@ -1,5 +1,5 @@
 # System build dependencies; sudo is asked for only when something is missing.
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step 'Build prerequisites'
 if [[ "$os" == Darwin ]]; then
   if ! xcode-select -p >/dev/null 2>&1 || ! have cc || ! have make; then

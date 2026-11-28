@@ -1,4 +1,4 @@
-# Every tool the installer sets up, one per line, under a [group] that install.sh installs
+# Every tool dot update sets up, one per line, under a [group] that it installs
 # in order. dot add and dot remove edit the [Added tools] group; dot list shows it all.
 #
 # Columns: tool, the command it puts on PATH (- for none), how it installs on macOS, how it

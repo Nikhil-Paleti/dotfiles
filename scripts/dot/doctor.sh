@@ -1,4 +1,4 @@
-# `dot doctor`: check each piece install.sh sets up, one line each, and say what to do about
+# `dot doctor`: check each piece dot update sets up, one line each, and say what to do about
 # anything broken. Reads only; changes nothing. Exits 1 if something is broken.
 # shellcheck disable=SC2154 # globals come from the files sourced below
 dot_doctor() {
@@ -7,7 +7,7 @@ dot_doctor() {
   source "$DOTFILES_ROOT/scripts/platform.sh"
   source "$DOTFILES_ROOT/scripts/lib/packages.sh"
   source "$DOTFILES_ROOT/scripts/version.sh"
-  # Tools that are installed but not loaded in this shell (Homebrew, Mason, cargo), as install.sh
+  # Tools that are installed but not loaded in this shell (Homebrew, Mason, cargo), as dot update
   # finds them. A new shell finding them is the Shell startup check.
   source "$DOTFILES_ROOT/scripts/discover.sh"
   local cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"

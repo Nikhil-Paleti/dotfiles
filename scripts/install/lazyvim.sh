@@ -1,5 +1,5 @@
 # Replace the installed Neovim config with the repo's, staged first so a failure leaves the old one.
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step 'Neovim config'
 source_config="$DOTFILES_ROOT/config/nvim"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"

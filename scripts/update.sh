@@ -1,7 +1,7 @@
 # Upgrade what packages.txt lists for this system (nothing else): Homebrew formulas and casks in
 # one brew call each, then apt packages. Only tools their package manager installed are touched;
 # later steps install what is missing. cargo crates upgrade in their install step (cargo install).
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step 'Homebrew update'
 run brew update
 # A broken package database is an error, not a list of missing tools.

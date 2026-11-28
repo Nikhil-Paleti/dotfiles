@@ -3,7 +3,7 @@
 # once and only when something is out of date, then a walk-through of any missing System
 # Settings approvals. The plists are templates in config/kanata/macos.
 # Kanata 1.12.0 speaks only to driver 6.2.0 (1.13 moves to driver 8): bump both together.
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 kanata_version=1.12.0
 vhid_version=6.2.0
 vhid_sha256=9e8c46239f0748161241e42444857901224e5c82f5b58a1731df4c70bf0736a8
@@ -220,9 +220,9 @@ else
   esac
   case "$kanata_state" in
     ok) ;;
-    grab-failed) warn 'Remove kanata (-) from Input Monitoring and Accessibility, then rerun bash install.sh in a terminal to add it back.' ;;
-    none) warn 'Rerun bash install.sh in a terminal to start it.' ;;
-    *) warn 'Rerun bash install.sh in a terminal; it walks you through each System Settings window.' ;;
+    grab-failed) warn 'Remove kanata (-) from Input Monitoring and Accessibility, then run dot update in a terminal to add it back.' ;;
+    none) warn 'Run dot update in a terminal to start it.' ;;
+    *) warn 'Run dot update in a terminal; it walks you through each System Settings window.' ;;
   esac
   if [[ "$kb_fresh" == true ]]; then
     note 'Hold Left Ctrl + Space + Esc together to quit Kanata if the keyboard ever misbehaves.'

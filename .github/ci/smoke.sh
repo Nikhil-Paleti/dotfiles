@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI smoke checks after install.sh: the key tools run, the repo configs landed, scout searches
+# CI smoke checks after install.sh and dot update: the key tools run, the repo configs landed, scout searches
 # from the shell and through its Neovim plugin, and a new interactive shell (bash or zsh, from
 # SHELL) finds the tools on PATH.
 set -euo pipefail
@@ -7,7 +7,7 @@ repo="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
 atuin_config="${ATUIN_CONFIG_DIR:-$HOME/.atuin}/config.toml"
 
-# Each CI step is a fresh shell, so load Homebrew the way install.sh finds it.
+# Each CI step is a fresh shell, so load Homebrew the way dot update finds it.
 for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
   if [[ -x "$prefix/bin/brew" ]]; then eval "$("$prefix/bin/brew" shellenv)"; break; fi
 done
@@ -48,7 +48,7 @@ printf '%s\n' "$hits"
 [[ $(grep -c '^src/a.c:' <<<"$hits") -eq 2 ]] || { echo 'scout did not find both hits.' >&2; exit 1; }
 scout search --root "$scout_tmp/repo" 'sym:hello_world' | grep -q '^src/a.c:1:.*\[function\]' ||
   { echo 'scout did not find the definition.' >&2; exit 1; }
-# The Neovim plugin loads from install.sh's scout checkout and uses the build in it.
+# The Neovim plugin loads from dot update's scout checkout and uses the build in it.
 scout_dir="$repo/modules/scout"
 # The installed Neovim config knows where this repo is (written by scripts/install/lazyvim.sh).
 grep -Fq "$repo" "$config_home/nvim/lua/dotfiles_root.lua" ||
@@ -166,7 +166,7 @@ rm -rf "$ctx_tmp"
 
 echo '--- Plugin versions'
 # lazy.nvim reads and writes the repo's lazy-lock.json, not a copy in the installed config, and
-# install.sh's restore left the committed lock as it is.
+# dot update's restore left the committed lock as it is.
 lockfile=$(nvim --headless -c 'lua io.stdout:write(require("lazy.core.config").options.lockfile)' +qa </dev/null)
 echo "lazy.nvim lockfile: $lockfile"
 [[ "$lockfile" == "$repo/config/nvim/lazy-lock.json" ]] ||
@@ -174,12 +174,12 @@ echo "lazy.nvim lockfile: $lockfile"
 [[ ! -e "$config_home/nvim/lazy-lock.json" ]] ||
   { echo 'The installed Neovim config still has its own lazy-lock.json.' >&2; exit 1; }
 git -C "$repo" diff --exit-code -- config/nvim/lazy-lock.json ||
-  { echo 'install.sh changed lazy-lock.json; commit the new plugin versions.' >&2; exit 1; }
+  { echo 'dot update changed lazy-lock.json; commit the new plugin versions.' >&2; exit 1; }
 
 echo '--- Rust language server'
 # rustup's rust-analyzer component runs (without it, rustup's shim on PATH only errors), and
 # opening a .rs file in a cargo project with the full repo Neovim config (plugins restored by
-# install.sh) starts rust-analyzer through rustaceanvim (LazyVim's Rust extra).
+# dot update) starts rust-analyzer through rustaceanvim (LazyVim's Rust extra).
 rust-analyzer --version
 rust_tmp=$(mktemp -d)
 cargo new --quiet --vcs none --name ra_check "$rust_tmp/proj"
@@ -216,13 +216,13 @@ done
 # zoxide's init line ran: z and zi exist. Plain cd is left as the builtin.
 grep -qx zoxide-commands <<<"$found" || { echo "z and zi are not defined in a new ${SHELL##*/} shell." >&2; exit 1; }
 echo '--- Versions'
-# Both install.sh runs left a line in the install history, and --version shows it.
+# Both dot update runs left a line in the install history, and dot version shows it.
 installs="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/installs.log"
 [[ $(wc -l <"$installs") -ge 2 ]] || { echo "Expected two installs in $installs." >&2; exit 1; }
-version_out=$(bash "$repo/install.sh" --version)
+version_out=$(bash "$repo/bin/dot" version)
 printf '%s\n' "$version_out"
 { grep -q '^dotfiles ' <<<"$version_out" && grep -q 'Last installs on this machine' <<<"$version_out"; } ||
-  { echo 'install.sh --version did not show the version and history.' >&2; exit 1; }
+  { echo 'dot version did not show the version and history.' >&2; exit 1; }
 
 echo '--- dot'
 # The dot command from a new shell, in a folder outside the repo: version, then doctor, which
@@ -244,10 +244,10 @@ fi
 
 echo '--- dot list, add, remove'
 dot() { bash "$repo/bin/dot" "$@"; }
-# After install.sh every tool in packages.txt for this system is there.
+# After dot update every tool in packages.txt for this system is there.
 list_out=$(dot list)
 printf '%s\n' "$list_out"
-! grep -q '✗' <<<"$list_out" || { echo 'dot list shows a missing tool after install.sh.' >&2; exit 1; }
+! grep -q '✗' <<<"$list_out" || { echo 'dot list shows a missing tool after dot update.' >&2; exit 1; }
 grep -qE '^  ✓ neovim ' <<<"$list_out" || { echo 'dot list does not show neovim as installed.' >&2; exit 1; }
 for cmd in list add remove; do
   [[ "$(dot "$cmd" --help)" == "Usage: dot $cmd"* ]] || { echo "dot $cmd --help printed no usage." >&2; exit 1; }

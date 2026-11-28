@@ -10,8 +10,8 @@
 #   pkg_install I       install tool I with its route
 #   pkg_uninstall I     uninstall it with its route
 #   pkg_group_here NAME [NAME] has a tool for this system
-#   install_group NAME  one install.sh step: install every missing tool in [NAME]
-# shellcheck disable=SC2154 # globals come from files install.sh sources earlier
+#   install_group NAME  one dot update step: install every missing tool in [NAME]
+# shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 pkg_file="$DOTFILES_ROOT/packages.txt"
 # shellcheck disable=SC2034 # the group dot add and dot remove edit (scripts/dot/packages.sh)
 pkg_added_group='Added tools'
@@ -132,7 +132,7 @@ pkg_install() {
     cargo:*)
       have cargo || die "cargo is required to install $name; run dot update to install Rust first."
       run cargo install --locked "$name" ;;
-    *) die "${pkg_name[$1]} installs with $route, which only install.sh does." ;;
+    *) die "${pkg_name[$1]} installs with $route, which only dot update does." ;;
   esac
 }
 
