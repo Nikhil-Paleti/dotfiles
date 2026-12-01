@@ -19,6 +19,7 @@ return {
     -- line, stash). File history is Space g H: Space g h is the gitsigns hunk group.
     keys = {
       { "<leader>gs", "<cmd>Rift<cr>", desc = "Status (rift)" },
+      { "<leader>gv", "<cmd>RiftPick<cr>", desc = "Diff: pick what to compare (rift)" },
       { "<leader>gD", "<cmd>RiftPick<cr>", desc = "Diff: pick what to compare (rift)" },
       { "<leader>gH", "<cmd>RiftHistory<cr>", desc = "File history (rift)" },
       { "<leader>gl", "<cmd>RiftLog<cr>", desc = "Commit graph (rift)" },
