@@ -34,7 +34,9 @@ jobs:
             exit 0
           fi
           day=$(date -u +%Y.%m.%d)
-          n=$(( $(git tag -l "v$day.*" | wc -l) + 1 ))
+          # Next N after the highest one today, so a deleted tag never makes it reuse a number.
+          last=$(git tag -l "v$day.*" | sed "s/^v$day\.//" | sort -n | tail -1)
+          n=$(( ${last:-0} + 1 ))
           tag="v$day.$n"
           gh release create "$tag" --target "$SHA" --title "$tag" --generate-notes
           echo "Released $tag at $SHA."
