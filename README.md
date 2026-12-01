@@ -56,8 +56,10 @@ like rustup), and what it needs, like `needs:git,rust` for scout.
 dot install
 ```
 
-The install command also updates. It pulls this repo (skipped if you have
-local changes), upgrades the tools and moves every Neovim plugin to the
+The install command also updates. It moves this repo and the scout and rift
+checkouts to `origin/main`, even after a history rewrite (this repo is left
+as it is, with a note, if it has uncommitted edits or commits not on main),
+upgrades the tools and moves every Neovim plugin to the
 version in `config/nvim/lazy-lock.json`. After `:Lazy update`, commit that
 file so your other machines get the same versions. Add `--verbose` to see
 every command.
