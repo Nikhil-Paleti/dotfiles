@@ -44,6 +44,12 @@ run() {
   return "$status"
 }
 run_live() { _dotfiles_clear; "$@"; }
+# Move a module checkout (modules/scout, modules/rift) to its origin's main, even after a
+# history rewrite there. Modules hold no local work, so local edits and commits are dropped.
+module_sync() {
+  run git -C "$1" fetch --quiet origin '+refs/heads/main:refs/remotes/origin/main' &&
+    run git -C "$1" checkout --quiet --force -B main origin/main
+}
 # Put Homebrew on PATH for this run if it is installed but not loaded.
 load_brew() {
   have brew && return
