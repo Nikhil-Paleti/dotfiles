@@ -118,9 +118,9 @@ way is reused, not upgraded. Your default shell stays as it is.
   Search syntax (`scout --help`). Each install builds scout's `main`.
 - **Git and jj:** [rift][rift] replaces diffview. `Space g s` is its status
   view (stage files, hunks or lines, then commit; in jj, squash or split),
-  `Space g D` picks what to compare, `Space g l` the commit graph, `Space g b`
-  branches with push and fetch, `Space g S` stashes (jj: the op log), and
-  `Space g H` the file's history. `?` lists a view's keys. These replace
+  `Space g v` (or `Space g D`) picks what to compare, `Space g l` the commit
+  graph, `Space g b` branches with push and fetch, `Space g S` stashes (jj:
+  the op log), and `Space g H` the file's history. `?` lists a view's keys. These replace
   LazyVim's Snacks pickers on those keys; `Space g h` stays gitsigns' hunks.
   `rift`, `rift log` or `rift main` in the terminal opens Neovim straight into
   a view. Each install pulls rift's `main`.
