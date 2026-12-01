@@ -14,9 +14,9 @@ return {
     dir = rift_dir,
     name = "rift",
     cond = (vim.uv or vim.loop).fs_stat(rift_dir .. "/plugin/rift.lua") ~= nil,
-    cmd = { "Rift", "RiftPick", "RiftHistory", "RiftLog", "RiftBranches", "RiftStash", "RiftClose" },
+    cmd = { "Rift", "RiftPick", "RiftHistory", "RiftLog", "RiftBranches", "RiftStash", "RiftPR", "RiftClose" },
     -- These take over LazyVim's Snacks git pickers on the same keys (status, diff, log, blame
-    -- line, stash). File history is Space g H: Space g h is the gitsigns hunk group.
+    -- line, stash, open PRs). File history is Space g H: Space g h is the gitsigns hunk group.
     keys = {
       { "<leader>gs", "<cmd>Rift<cr>", desc = "Status (rift)" },
       { "<leader>gv", "<cmd>RiftPick<cr>", desc = "Diff: pick what to compare (rift)" },
@@ -25,6 +25,7 @@ return {
       { "<leader>gl", "<cmd>RiftLog<cr>", desc = "Commit graph (rift)" },
       { "<leader>gb", "<cmd>RiftBranches<cr>", desc = "Branches, push and fetch (rift)" },
       { "<leader>gS", "<cmd>RiftStash<cr>", desc = "Stash / jj op log (rift)" },
+      { "<leader>gp", "<cmd>RiftPR<cr>", desc = "Pull requests: review (rift)" },
     },
     opts = {},
   },
