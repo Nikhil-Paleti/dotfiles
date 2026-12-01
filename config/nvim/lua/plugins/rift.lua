@@ -1,0 +1,30 @@
+-- rift: diff viewer, status view, commit graph and branches for git and jj
+-- (github.com/Nikhil-Paleti/rift). It replaces diffview. :Rift opens the status view; `?` in
+-- any rift view lists its keys. The `rift` shell command opens Neovim straight into a view.
+--
+-- Like scout, dot install keeps a checkout of rift's main branch in the dotfiles folder's
+-- modules/rift (git-ignored) and pulls it on every run; the plugin loads from that folder and
+-- ~/.local/bin/rift links into it, so both come from one commit. lazy.nvim doesn't
+-- clone or update it (lazy-lock.json has no entry): run dot install to update rift.
+local ok, dotfiles_root = pcall(require, "dotfiles_root")
+local rift_dir = (ok and type(dotfiles_root) == "string" and dotfiles_root or "") .. "/modules/rift"
+
+return {
+  {
+    dir = rift_dir,
+    name = "rift",
+    cond = (vim.uv or vim.loop).fs_stat(rift_dir .. "/plugin/rift.lua") ~= nil,
+    cmd = { "Rift", "RiftPick", "RiftHistory", "RiftLog", "RiftBranches", "RiftStash", "RiftClose" },
+    -- These take over LazyVim's Snacks git pickers on the same keys (status, diff, log, blame
+    -- line, stash). File history is Space g H: Space g h is the gitsigns hunk group.
+    keys = {
+      { "<leader>gs", "<cmd>Rift<cr>", desc = "Status (rift)" },
+      { "<leader>gD", "<cmd>RiftPick<cr>", desc = "Diff: pick what to compare (rift)" },
+      { "<leader>gH", "<cmd>RiftHistory<cr>", desc = "File history (rift)" },
+      { "<leader>gl", "<cmd>RiftLog<cr>", desc = "Commit graph (rift)" },
+      { "<leader>gb", "<cmd>RiftBranches<cr>", desc = "Branches, push and fetch (rift)" },
+      { "<leader>gS", "<cmd>RiftStash<cr>", desc = "Stash / jj op log (rift)" },
+    },
+    opts = {},
+  },
+}

@@ -19,6 +19,7 @@ atuin --version
 starship --version | head -n 1
 zoxide --version
 scout version
+rift --help | head -n 1
 
 echo '--- Configs'
 cmp "$repo/config/nvim/init.lua" "$config_home/nvim/init.lua"
@@ -89,6 +90,17 @@ SCOUT_PLUGIN="$scout_dir" SCOUT_REPO="$scout_tmp/fresh" \
   { echo 'The scout Neovim plugin did not index on open or could not search.' >&2; exit 1; }
 rm -rf "$scout_tmp" "$SCOUT_CACHE_DIR"
 unset SCOUT_CACHE_DIR
+
+echo '--- rift'
+# The rift command is dot install's link into its checkout, and the plugin loads from there.
+rift_dir="$repo/modules/rift"
+git -C "$rift_dir" log -1 --format='rift checkout: %h %s'
+[[ "$(readlink "$(command -v rift)")" == "$rift_dir/bin/rift" ]] ||
+  { echo "rift on PATH is not the link into $rift_dir." >&2; exit 1; }
+nvim --headless -u NONE -i NONE --cmd "set rtp^=$rift_dir" -c 'runtime plugin/rift.lua' \
+  -c 'if exists(":Rift") != 2 | cquit | endif' -c 'qa!' </dev/null ||
+  { echo 'The rift Neovim plugin did not load.' >&2; exit 1; }
+echo 'rift plugin loads from the checkout.'
 
 echo '--- Status bar branch'
 # lua/repo_head.lua (the status bar's branch) in a git repo on a branch, a jj repo with a
@@ -207,10 +219,10 @@ echo "--- New ${SHELL##*/} shell"
 # stdin is not a terminal here, so line editors such as ble.sh may print warnings;
 # only the PATH lookups below decide the result.
 # shellcheck disable=SC2016 # $tool expands in the new shell
-found=$("$SHELL" -ic 'for tool in nvim atuin starship zoxide scout dot; do command -v "$tool"; done
+found=$("$SHELL" -ic 'for tool in nvim atuin starship zoxide scout rift dot; do command -v "$tool"; done
   type z zi >/dev/null 2>&1 && echo zoxide-commands' </dev/null 2>/dev/null || true)
 printf '%s\n' "$found"
-for tool in nvim atuin starship zoxide scout dot; do
+for tool in nvim atuin starship zoxide scout rift dot; do
   grep -q "/$tool\$" <<<"$found" || { echo "$tool is not on PATH in a new ${SHELL##*/} shell." >&2; exit 1; }
 done
 # zoxide's init line ran: z and zi exist. Plain cd is left as the builtin.
