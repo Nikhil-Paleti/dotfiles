@@ -19,7 +19,7 @@ curl                      curl          brew:curl                 brew:curl
 bazelisk                  bazelisk      brew:bazelisk             brew:bazelisk
 
 [Neovim]
-neovim                    nvim          brew:neovim               brew:neovim  needs:git,ripgrep,fd,fzf,lazygit,tree-sitter-cli,node,python,stylua,shfmt,shellcheck,ruff,scout
+neovim                    nvim          brew:neovim               brew:neovim  needs:git,ripgrep,fd,fzf,lazygit,tree-sitter-cli,node,python,stylua,shfmt,shellcheck,ruff,scout,rift
 
 [Search tools]
 ripgrep                   rg            brew:ripgrep              brew:ripgrep
@@ -37,6 +37,9 @@ rust                      cargo         rustup                    rustup
 
 [scout]
 scout                     scout         script                    script  needs:git,rust
+
+[rift]
+rift                      rift          script                    script  needs:git
 
 [Formatters and linters]
 tree-sitter-cli           tree-sitter   brew:tree-sitter-cli      brew:tree-sitter-cli

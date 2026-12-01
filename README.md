@@ -91,6 +91,7 @@ If a change breaks something, revert it on main and run `dot install` again.
 | Core       | git, jj, gh, curl, bazelisk                            |
 | Editor     | Neovim (LazyVim), tree-sitter CLI                      |
 | Search     | ripgrep, fd, fzf, lazygit, [scout][scout]              |
+| Git        | [rift][rift] (diffs, status, history; git and jj)      |
 | Shell      | Atuin, Starship, zoxide                                |
 | bash only  | ble.sh                                                 |
 | zsh only   | zsh-autosuggestions, zsh-syntax-highlighting           |
@@ -115,6 +116,14 @@ way is reused, not upgraded. Your default shell stays as it is.
 - **Code search:** [scout][scout] indexes a git repo when you open it, then
   LazyVim's search and find-file keys use it. Queries follow Google Code
   Search syntax (`scout --help`). Each install builds scout's `main`.
+- **Git and jj:** [rift][rift] replaces diffview. `Space g s` is its status
+  view (stage files, hunks or lines, then commit; in jj, squash or split),
+  `Space g D` picks what to compare, `Space g l` the commit graph, `Space g b`
+  branches with push and fetch, `Space g S` stashes (jj: the op log), and
+  `Space g H` the file's history. `?` lists a view's keys. These replace
+  LazyVim's Snacks pickers on those keys; `Space g h` stays gitsigns' hunks.
+  `rift`, `rift log` or `rift main` in the terminal opens Neovim straight into
+  a view. Each install pulls rift's `main`.
 - **GitHub:** run `gh auth login` once, then `:Octo pr list`.
 
 ## Shell
@@ -163,6 +172,7 @@ Ideas not set up yet are in [canexplore.md](canexplore.md).
 [rustaceanvim]: https://github.com/mrcjkb/rustaceanvim
 [rustup]: https://rustup.rs/
 [scout]: https://github.com/Nikhil-Paleti/scout
+[rift]: https://github.com/Nikhil-Paleti/rift
 [starship]: https://starship.rs/
 [wt-font]: https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-appearance#font-face
 [zoxide]: https://github.com/ajeetdsouza/zoxide

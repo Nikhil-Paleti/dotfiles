@@ -54,11 +54,12 @@ install_group 'Search tools'
 install_group 'Python and Node'
 ! pkg_wants rust || source "$DOTFILES_ROOT/scripts/install/rust.sh"
 ! pkg_wants scout || source "$DOTFILES_ROOT/scripts/install/scout.sh"
+! pkg_wants rift || source "$DOTFILES_ROOT/scripts/install/rift.sh"
 install_group 'Formatters and linters'
 # Every other group, such as [Added tools] from dot add, in file order, skipping empty ones.
 for group in "${pkg_groups[@]}"; do
   case "$group" in
-    'Core tools'|Neovim|'Search tools'|'Python and Node'|Rust|scout|'Formatters and linters'|'Shell tools'|'zsh plugins') ;;
+    'Core tools'|Neovim|'Search tools'|'Python and Node'|Rust|scout|rift|'Formatters and linters'|'Shell tools'|'zsh plugins') ;;
     *) ! pkg_group_here "$group" || install_group "$group" ;;
   esac
 done

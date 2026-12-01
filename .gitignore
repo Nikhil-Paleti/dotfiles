@@ -1,2 +1,2 @@
-# scout checkout and build, managed by scripts/install/scout.sh.
+# scout and rift checkouts, managed by scripts/install/scout.sh and scripts/install/rift.sh.
 /modules/

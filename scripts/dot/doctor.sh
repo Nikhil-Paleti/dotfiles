@@ -38,7 +38,7 @@ dot_doctor() {
   step Homebrew
   if have brew; then ok; else doctor_fail 'not found' 'Run dot install.'; fi
 
-  # Every package-manager tool in packages.txt for this system (Rust, scout and ble.sh have their
+  # Every package-manager tool in packages.txt for this system (Rust, scout, rift and ble.sh have their
   # own checks): its command runs, or, for one with no command, its package manager has it.
   step Tools
   local i missing=() count=0
@@ -71,6 +71,16 @@ dot_doctor() {
     doctor_fail 'not on PATH' 'Run dot install.'
   else
     ok "$(git -C "$scout_dir" log -1 --format='%h, %cs' 2>/dev/null || echo built)"
+  fi
+
+  step rift
+  local rift_dir="$DOTFILES_ROOT/modules/rift"
+  if [[ ! -f "$rift_dir/plugin/rift.lua" ]]; then
+    doctor_fail "no checkout in $(short_path "$rift_dir")" 'Run dot install.'
+  elif ! have rift; then
+    doctor_fail 'not on PATH' 'Run dot install.'
+  else
+    ok "$(git -C "$rift_dir" log -1 --format='%h, %cs' 2>/dev/null || echo checked out)"
   fi
 
   step 'Neovim config'
