@@ -1,6 +1,6 @@
 # rift, the git and jj diff viewer and status view for Neovim (lua/plugins/rift.lua). One
 # checkout of rift's main in modules/rift (git-ignored) serves both halves: each run
-# fast-forwards it, Neovim loads the plugin from it, and its bin/rift script is linked into
+# resets it to origin/main, Neovim loads the plugin from it, and its bin/rift script is linked into
 # ~/.local/bin as the rift shell command. A rift there that this step didn't link stays.
 # shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step rift
@@ -10,8 +10,8 @@ if [[ -d "$rift_dir/.git" ]]; then
   rift_origin=$(git -C "$rift_dir" remote get-url origin 2>/dev/null || true)
   [[ "${rift_origin%.git}" == "$rift_repo" ]] ||
     die "$rift_dir is a git checkout of ${rift_origin:-an unknown repo}, not rift. Move it aside, then rerun."
-  run git -C "$rift_dir" pull --ff-only --quiet ||
-    warn "Could not fast-forward $rift_dir (local changes or another branch); using what is checked out."
+  module_sync "$rift_dir" ||
+    warn "Could not update $rift_dir to origin/main (no network?); using what is checked out."
 elif [[ -e "$rift_dir" ]]; then
   die "$rift_dir exists but is not a git checkout. Move it aside, then run dot install."
 else

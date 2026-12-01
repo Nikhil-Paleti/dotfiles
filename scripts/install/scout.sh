@@ -1,6 +1,6 @@
 # scout, the indexed code search behind Neovim's grep and file keys (lua/plugins/scout.lua).
 # One checkout of scout's main in modules/scout (git-ignored) serves both halves: each run
-# fast-forwards it, cargo builds the binary from it, and Neovim loads the plugin from it.
+# resets it to origin/main, cargo builds the binary from it, and Neovim loads the plugin from it.
 # A scout on PATH that this step didn't install stays there; Neovim still uses the checkout's.
 # shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step scout
@@ -10,8 +10,8 @@ if [[ -d "$scout_dir/.git" ]]; then
   scout_origin=$(git -C "$scout_dir" remote get-url origin 2>/dev/null || true)
   [[ "${scout_origin%.git}" == "$scout_repo" ]] ||
     die "$scout_dir is a git checkout of ${scout_origin:-an unknown repo}, not scout. Move it aside, then rerun."
-  run git -C "$scout_dir" pull --ff-only --quiet ||
-    warn "Could not fast-forward $scout_dir (local changes or another branch); building what is checked out."
+  module_sync "$scout_dir" ||
+    warn "Could not update $scout_dir to origin/main (no network?); building what is checked out."
 elif [[ -e "$scout_dir" ]]; then
   die "$scout_dir exists but is not a git checkout. Move it aside, then run dot install."
 else
