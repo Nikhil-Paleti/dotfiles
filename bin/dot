@@ -27,6 +27,7 @@ Commands:
   add        install a new tool and add it to packages.txt
   remove     uninstall a tool you added and take it out of packages.txt
   kb         start, stop, restart or check the keyboard layer
+  jj init    turn this git checkout into a jj repo colocated with git
   doctor     check each installed piece and say what's broken
   version    this checkout's version and the last installs here
   help       this list
@@ -98,6 +99,19 @@ The Kanata keyboard layer, on the Mac or, from WSL, on Windows.
   stop     stop Kanata until dot kb start or the next restart (Windows: login)
   restart  restart Kanata, so it grabs a keyboard plugged in since it started
 HELP
+    jj) cat <<'HELP' ;;
+Usage: dot jj init
+
+Turns the git checkout you're in into a jj repo colocated with git (jj git init --colocate).
+Says so and stops if it already is one.
+
+jj can't handle Git LFS, so in a repo with LFS files it first turns them back into pointers:
+  - refuses if any LFS file has uncommitted changes, since those would be lost
+  - says how many files will change and asks y/N
+  - sets git-lfs in this checkout to leave LFS files as pointers (--skip-smudge)
+Their content stays on the LFS server and in .git/lfs. git lfs pull brings it back, but jj
+would then record it as edits, so do asset work and pushes in a normal git checkout.
+HELP
     doctor) cat <<'HELP' ;;
 Usage: dot doctor
 
@@ -124,6 +138,7 @@ case "$cmd" in
   install|update) if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then dot_help install; else exec bash "$DOTFILES_ROOT/scripts/setup.sh" "$@"; fi ;;
   version|--version|-V) if is_help "${1:-}"; then dot_help version; else source "$DOTFILES_ROOT/scripts/version.sh"; dotfiles_show_version; fi ;;
   kb|keyboard) if is_help "${1:-}"; then dot_help kb; else source "$DOTFILES_ROOT/scripts/dot/kb.sh"; dot_kb "$@"; fi ;;
+  jj) if is_help "${1:-}"; then dot_help jj; else source "$DOTFILES_ROOT/scripts/dot/jj.sh"; dot_jj "$@"; fi ;;
   doctor) if is_help "${1:-}"; then dot_help doctor; else source "$DOTFILES_ROOT/scripts/dot/doctor.sh"; dot_doctor "$@"; fi ;;
   *) printf 'dot: unknown command %s\n\n' "$cmd" >&2; dot_help >&2; exit 2 ;;
 esac
