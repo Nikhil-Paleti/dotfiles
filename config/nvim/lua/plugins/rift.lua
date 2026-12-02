@@ -9,6 +9,18 @@
 local ok, dotfiles_root = pcall(require, "dotfiles_root")
 local rift_dir = (ok and type(dotfiles_root) == "string" and dotfiles_root or "") .. "/modules/rift"
 
+-- What Space g S opens here, by rift's rule: a jj repo (with jj installed) gets the op log,
+-- a git repo the stash. Starts from the current file, like rift, else the working directory.
+local function shelf_name()
+  local name = vim.api.nvim_buf_get_name(0)
+  local start = (name ~= "" and not name:match("^%a+://")) and vim.fs.dirname(name) or vim.fn.getcwd()
+  local root = vim.fs.root(start, { ".jj", ".git" }) or vim.fs.root(vim.fn.getcwd(), { ".jj", ".git" })
+  if root and (vim.uv or vim.loop).fs_stat(root .. "/.jj") and vim.fn.executable("jj") == 1 then
+    return "Op log"
+  end
+  return "Stash"
+end
+
 return {
   {
     dir = rift_dir,
@@ -24,9 +36,18 @@ return {
       { "<leader>gH", "<cmd>RiftHistory<cr>", desc = "File history (rift)" },
       { "<leader>gl", "<cmd>RiftLog<cr>", desc = "Commit graph (rift)" },
       { "<leader>gb", "<cmd>RiftBranches<cr>", desc = "Branches, push and fetch (rift)" },
-      { "<leader>gS", "<cmd>RiftStash<cr>", desc = "Stash / jj op log (rift)" },
+      { "<leader>gS", "<cmd>RiftStash<cr>", desc = "Stash (rift)" },
       { "<leader>gp", "<cmd>RiftPR<cr>", desc = "Pull requests: review (rift)" },
     },
     opts = {},
+  },
+  -- Space g S opens git's stash or jj's op log, so which-key names the one this repo gets.
+  {
+    "folke/which-key.nvim",
+    opts = {
+      spec = {
+        { "<leader>gS", desc = function() return shelf_name() .. " (rift)" end },
+      },
+    },
   },
 }
