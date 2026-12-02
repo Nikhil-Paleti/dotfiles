@@ -43,7 +43,8 @@ return {
   },
   -- LazyVim's Snacks picker claims Space g s, D, S and p too. lazy.nvim keeps whichever spec
   -- it reads first, and that order changes from one Neovim start to the next, so turn
-  -- LazyVim's off here and rift owns them every time.
+  -- LazyVim's off here and rift owns them every time. Its GitHub issue pickers (i, I) and
+  -- all-PRs picker (P) go too; Space g d, its changed-hunk picker, stays.
   {
     "folke/snacks.nvim",
     keys = {
@@ -51,6 +52,9 @@ return {
       { "<leader>gD", false },
       { "<leader>gS", false },
       { "<leader>gp", false },
+      { "<leader>gi", false },
+      { "<leader>gI", false },
+      { "<leader>gP", false },
     },
   },
   -- Space g S opens git's stash or jj's op log, so which-key names the one this repo gets.
