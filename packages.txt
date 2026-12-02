@@ -19,12 +19,11 @@ curl                      curl          brew:curl                 brew:curl
 bazelisk                  bazelisk      brew:bazelisk             brew:bazelisk
 
 [Neovim]
-neovim                    nvim          brew:neovim               brew:neovim  needs:git,ripgrep,fd,fzf,lazygit,tree-sitter-cli,node,python,stylua,shfmt,shellcheck,ruff,scout,rift
+neovim                    nvim          brew:neovim               brew:neovim  needs:git,ripgrep,fd,fzf,tree-sitter-cli,node,python,stylua,shfmt,shellcheck,ruff,scout,rift
 
 [Search tools]
 ripgrep                   rg            brew:ripgrep              brew:ripgrep
 fd                        fd            brew:fd                   brew:fd
-lazygit                   lazygit       brew:lazygit              brew:lazygit  needs:git
 fzf                       fzf           brew:fzf                  brew:fzf
 
 [Python and Node]

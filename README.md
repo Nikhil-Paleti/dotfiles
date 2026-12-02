@@ -92,7 +92,7 @@ If a change breaks something, revert it on main and run `dot install` again.
 | ---------- | ------------------------------------------------------ |
 | Core       | git, jj, gh, curl, bazelisk                            |
 | Editor     | Neovim (LazyVim), tree-sitter CLI                      |
-| Search     | ripgrep, fd, fzf, lazygit, [scout][scout]              |
+| Search     | ripgrep, fd, fzf, [scout][scout]                       |
 | Git        | [rift][rift] (diffs, status, history; git and jj)      |
 | Shell      | Atuin, Starship, zoxide                                |
 | bash only  | ble.sh                                                 |
