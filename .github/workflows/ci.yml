@@ -134,3 +134,6 @@ jobs:
 
       - name: dot jj init (plain and LFS repos)
         run: bash .github/ci/jj-init.sh
+
+      - name: dot jj trim (jj and plain git repos)
+        run: bash .github/ci/jj-trim.sh
