@@ -28,6 +28,7 @@ dot add jq                  # install a new tool and add it to packages.txt
 dot remove jq               # uninstall it and take it off the list
 dot kb status               # is the keyboard layer running? (also start, stop)
 dot jj init                 # turn this git checkout into a colocated jj repo
+dot jj trim                 # keep only trunk and your branches from origin
 dot doctor                  # check every piece and say what's broken
 dot version                 # version here and the last installs
 dot --help                  # every command; dot kb --help for one
@@ -43,6 +44,13 @@ repo with LFS files it first turns them back into pointers, after asking y/N.
 It refuses if an LFS file has uncommitted changes. `git lfs pull` brings the
 files back, but jj would then see them as edits, so do asset work and pushes
 in a normal git checkout.
+
+`dot jj trim` speeds up jj in a repo whose server has tens of thousands of
+branches. It deletes this repo's copies of origin's branches except trunk
+(origin's default branch, like `develop` or `main`) and every branch or
+bookmark you have here, after asking y/N. The server keeps them all. Fetches
+then bring only trunk; `jj git fetch --tracked`, or `F` in rift, brings your
+branches too, and `W` in rift still finds any branch by name.
 
 ## Packages
 
