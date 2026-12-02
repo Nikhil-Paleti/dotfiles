@@ -126,7 +126,8 @@ way is reused, not upgraded. Your default shell stays as it is.
   requests (GitHub or your work's GitHub Enterprise, through `gh`; run
   `gh auth login --hostname <host>` once). `?` lists a view's keys. These replace
   LazyVim's git keys. Of LazyVim's, only `Space g d` (changed hunks) and
-  `Space g h` (gitsigns' hunks) stay; Lazygit, browse and issue keys are gone.
+  `Space g h` (gitsigns' hunks) stay; Lazygit and browse keys are gone, and
+  `Space g i` lists GitHub issues in rift (read, comment, close).
   `rift`, `rift log` or `rift main` in the terminal opens Neovim straight into
   a view. Each install pulls rift's `main`.
 - **GitHub:** run `gh auth login` once, then `:Octo pr list`.
