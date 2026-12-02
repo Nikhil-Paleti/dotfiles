@@ -39,16 +39,24 @@ return {
     cond = (vim.uv or vim.loop).fs_stat(rift_dir .. "/plugin/rift.lua") ~= nil,
     cmd = { "Rift", "RiftPick", "RiftHistory", "RiftLog", "RiftBranches", "RiftStash", "RiftPR", "RiftIssues", "RiftClose" },
     -- These take over LazyVim's git keys on the same letters (status, diff, file history,
-    -- graph, blame line, stash, open PRs, issues), one key per job. Space g S / o (stash or op
-    -- log) is set per buffer in init below. Space g h stays the gitsigns hunk group.
+    -- graph, blame line, stash, PRs, issues), one key per job. Space g p and Space g i are
+    -- groups, one key per GitHub list, so each opens straight on its list. Space g S / o
+    -- (stash or op log) is set per buffer in init below. Space g h stays the gitsigns hunks.
     keys = {
       { "<leader>gs", "<cmd>Rift<cr>", desc = "Status (rift)" },
       { "<leader>gd", "<cmd>RiftPick<cr>", desc = "Diff: pick what to compare (rift)" },
       { "<leader>gf", "<cmd>RiftHistory<cr>", desc = "File history (rift)" },
       { "<leader>gg", "<cmd>RiftLog<cr>", desc = "Commit graph (rift)" },
       { "<leader>gb", "<cmd>RiftBranches<cr>", desc = "Branches, push and fetch (rift)" },
-      { "<leader>gp", "<cmd>RiftPR<cr>", desc = "Pull requests: review (rift)" },
-      { "<leader>gi", "<cmd>RiftIssues<cr>", desc = "Issues (rift)" },
+      { "<leader>gpo", "<cmd>RiftPR mine<cr>", desc = "Mine open (rift)" },
+      { "<leader>gpc", "<cmd>RiftPR closed<cr>", desc = "Mine closed (rift)" },
+      { "<leader>gpr", "<cmd>RiftPR review<cr>", desc = "Review requests (rift)" },
+      { "<leader>gpa", "<cmd>RiftPR all<cr>", desc = "All open (rift)" },
+      { "<leader>gio", "<cmd>RiftIssues mine<cr>", desc = "Mine open (rift)" },
+      { "<leader>gic", "<cmd>RiftIssues closed<cr>", desc = "Mine closed (rift)" },
+      { "<leader>gim", "<cmd>RiftIssues assigned<cr>", desc = "Assigned to me (rift)" },
+      { "<leader>gia", "<cmd>RiftIssues all<cr>", desc = "All open (rift)" },
+      { "<leader>giA", "<cmd>RiftIssues all-closed<cr>", desc = "All closed (rift)" },
     },
     init = function()
       vim.api.nvim_create_autocmd({ "BufEnter", "DirChanged" }, {
@@ -77,6 +85,16 @@ return {
       { "<leader>gI", false },
       { "<leader>gP", false },
       { "<leader>gd", false },
+    },
+  },
+  -- Names for the two groups in the which-key popup.
+  {
+    "folke/which-key.nvim",
+    opts = {
+      spec = {
+        { "<leader>gp", group = "Pull requests (rift)" },
+        { "<leader>gi", group = "Issues (rift)" },
+      },
     },
   },
 }

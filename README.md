@@ -122,12 +122,15 @@ way is reused, not upgraded. Your default shell stays as it is.
   view (stage files, hunks or lines, then commit; in jj, squash or split),
   `Space g d` picks what to compare, `Space g g` the commit
   graph, `Space g b` branches with push and fetch, `Space g S` stashes (in jj,
-  `Space g o` opens the op log instead), `Space g f` the file's history, and `Space g p` reviews pull
-  requests (GitHub or your work's GitHub Enterprise, through `gh`; run
-  `gh auth login --hostname <host>` once). `?` lists a view's keys. These replace
-  LazyVim's git keys. Of LazyVim's, only `Space g h` (gitsigns' hunks)
-  stays; Lazygit, browse and hunk-picker keys are gone, and
-  `Space g i` lists GitHub issues in rift (read, comment, close).
+  `Space g o` opens the op log instead) and `Space g f` the file's history.
+  `Space g p` lists pull requests to review: `o` your open ones, `c` your
+  closed ones, `r` review requests, `a` all open (GitHub or your work's GitHub
+  Enterprise, through `gh`; run `gh auth login --hostname <host>` once).
+  `Space g i` lists issues to read, comment on or close: `o` yours, `c` your
+  closed ones, `m` assigned to you, `a` all open, `A` all closed. `?` lists a
+  view's keys. These replace LazyVim's git keys. Of LazyVim's, only
+  `Space g h` (gitsigns' hunks) stays; Lazygit, browse and hunk-picker keys
+  are gone.
   `rift`, `rift log` or `rift main` in the terminal opens Neovim straight into
   a view. Each install pulls rift's `main`.
 - **GitHub:** run `gh auth login` once, then `:Octo pr list`.
