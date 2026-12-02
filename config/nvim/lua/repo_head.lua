@@ -12,7 +12,7 @@ local refresh_events = {
   "BufWritePost", -- you saved a file
   "FileChangedShellPost", -- a file changed on disk and Neovim reloaded it
   "ShellCmdPost", -- a :! command finished, such as :!jj new
-  "TermClose", -- a terminal closed, such as lazygit or jj in :terminal
+  "TermClose", -- a terminal closed, such as jj in :terminal
   "TermLeave", -- you left terminal mode
   "DirChanged", -- :cd to another folder
   "FocusGained", -- you came back from another window, where jj or git may have run
