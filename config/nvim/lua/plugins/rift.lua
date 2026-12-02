@@ -31,7 +31,7 @@ return {
     -- blame line, stash, open PRs, issues), one key per job. Space g h stays the gitsigns hunk group.
     keys = {
       { "<leader>gs", "<cmd>Rift<cr>", desc = "Status (rift)" },
-      { "<leader>gD", "<cmd>RiftPick<cr>", desc = "Diff: pick what to compare (rift)" },
+      { "<leader>gd", "<cmd>RiftPick<cr>", desc = "Diff: pick what to compare (rift)" },
       { "<leader>gf", "<cmd>RiftHistory<cr>", desc = "File history (rift)" },
       { "<leader>gl", "<cmd>RiftLog<cr>", desc = "Commit graph (rift)" },
       { "<leader>gb", "<cmd>RiftBranches<cr>", desc = "Branches, push and fetch (rift)" },
@@ -41,11 +41,12 @@ return {
     },
     opts = {},
   },
-  -- LazyVim's Snacks picker claims Space g s, D, S and p too. lazy.nvim keeps whichever spec
+  -- LazyVim's Snacks picker claims Space g s, d, S and p too. lazy.nvim keeps whichever spec
   -- it reads first, and that order changes from one Neovim start to the next, so turn
   -- LazyVim's off here and rift owns them every time. Its GitHub issue pickers (i, I) and
-  -- all-PRs picker (P) go too, and rift's issues take Space g i. Its changed-hunk picker (d)
-  -- goes as well: it reads git diff, so it misses work in jj.
+  -- all-PRs picker (P) go too, and rift's issues take Space g i. Its diff-against-origin
+  -- picker (D) goes as well: it reads git diff, so it misses work in jj, and rift's Space g d
+  -- compares against any revision.
   {
     "folke/snacks.nvim",
     keys = {

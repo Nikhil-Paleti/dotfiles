@@ -120,7 +120,7 @@ way is reused, not upgraded. Your default shell stays as it is.
   Search syntax (`scout --help`). Each install builds scout's `main`.
 - **Git and jj:** [rift][rift] replaces diffview. `Space g s` is its status
   view (stage files, hunks or lines, then commit; in jj, squash or split),
-  `Space g D` picks what to compare, `Space g l` the commit
+  `Space g d` picks what to compare, `Space g l` the commit
   graph, `Space g b` branches with push and fetch, `Space g S` stashes (jj:
   the op log), `Space g f` the file's history, and `Space g p` reviews pull
   requests (GitHub or your work's GitHub Enterprise, through `gh`; run
