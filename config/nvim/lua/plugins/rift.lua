@@ -9,16 +9,27 @@
 local ok, dotfiles_root = pcall(require, "dotfiles_root")
 local rift_dir = (ok and type(dotfiles_root) == "string" and dotfiles_root or "") .. "/modules/rift"
 
--- What Space g S opens here, by rift's rule: a jj repo (with jj installed) gets the op log,
--- a git repo the stash. Starts from the current file, like rift, else the working directory.
-local function shelf_name()
+-- Space g S (git) or Space g o (jj) opens rift's stash / op log view, so each buffer gets the
+-- key that fits its repo, by rift's rule: a jj repo (with jj installed) gets the op log, a git
+-- repo the stash. Starts from the buffer's file, like rift, else the working directory.
+local function is_jj()
   local name = vim.api.nvim_buf_get_name(0)
   local start = (name ~= "" and not name:match("^%a+://")) and vim.fs.dirname(name) or vim.fn.getcwd()
   local root = vim.fs.root(start, { ".jj", ".git" }) or vim.fs.root(vim.fn.getcwd(), { ".jj", ".git" })
-  if root and (vim.uv or vim.loop).fs_stat(root .. "/.jj") and vim.fn.executable("jj") == 1 then
-    return "Op log"
+  return root ~= nil and (vim.uv or vim.loop).fs_stat(root .. "/.jj") ~= nil and vim.fn.executable("jj") == 1
+end
+
+-- Buffer-local, so which-key lists only the one that works here.
+local function set_shelf_key(buf)
+  if not vim.api.nvim_buf_is_valid(buf) then
+    return
   end
-  return "Stash"
+  vim.api.nvim_buf_call(buf, function()
+    local jj = is_jj()
+    local key, other = jj and "<leader>go" or "<leader>gS", jj and "<leader>gS" or "<leader>go"
+    pcall(vim.keymap.del, "n", other, { buffer = buf })
+    vim.keymap.set("n", key, "<cmd>RiftStash<cr>", { buffer = buf, desc = (jj and "Op log" or "Stash") .. " (rift)" })
+  end)
 end
 
 return {
@@ -27,18 +38,26 @@ return {
     name = "rift",
     cond = (vim.uv or vim.loop).fs_stat(rift_dir .. "/plugin/rift.lua") ~= nil,
     cmd = { "Rift", "RiftPick", "RiftHistory", "RiftLog", "RiftBranches", "RiftStash", "RiftPR", "RiftIssues", "RiftClose" },
-    -- These take over LazyVim's git keys on the same letters (status, diff, file history, log,
-    -- blame line, stash, open PRs, issues), one key per job. Space g h stays the gitsigns hunk group.
+    -- These take over LazyVim's git keys on the same letters (status, diff, file history,
+    -- graph, blame line, stash, open PRs, issues), one key per job. Space g S / o (stash or op
+    -- log) is set per buffer in init below. Space g h stays the gitsigns hunk group.
     keys = {
       { "<leader>gs", "<cmd>Rift<cr>", desc = "Status (rift)" },
       { "<leader>gd", "<cmd>RiftPick<cr>", desc = "Diff: pick what to compare (rift)" },
       { "<leader>gf", "<cmd>RiftHistory<cr>", desc = "File history (rift)" },
-      { "<leader>gl", "<cmd>RiftLog<cr>", desc = "Commit graph (rift)" },
+      { "<leader>gg", "<cmd>RiftLog<cr>", desc = "Commit graph (rift)" },
       { "<leader>gb", "<cmd>RiftBranches<cr>", desc = "Branches, push and fetch (rift)" },
-      { "<leader>gS", "<cmd>RiftStash<cr>", desc = "Stash (rift)" },
       { "<leader>gp", "<cmd>RiftPR<cr>", desc = "Pull requests: review (rift)" },
       { "<leader>gi", "<cmd>RiftIssues<cr>", desc = "Issues (rift)" },
     },
+    init = function()
+      vim.api.nvim_create_autocmd({ "BufEnter", "DirChanged" }, {
+        group = vim.api.nvim_create_augroup("dotfiles_rift_shelf_key", { clear = true }),
+        callback = function(ev)
+          set_shelf_key(ev.event == "DirChanged" and vim.api.nvim_get_current_buf() or ev.buf)
+        end,
+      })
+    end,
     opts = {},
   },
   -- LazyVim's Snacks picker claims Space g s, d, S and p too. lazy.nvim keeps whichever spec
@@ -58,15 +77,6 @@ return {
       { "<leader>gI", false },
       { "<leader>gP", false },
       { "<leader>gd", false },
-    },
-  },
-  -- Space g S opens git's stash or jj's op log, so which-key names the one this repo gets.
-  {
-    "folke/which-key.nvim",
-    opts = {
-      spec = {
-        { "<leader>gS", desc = function() return shelf_name() .. " (rift)" end },
-      },
     },
   },
 }
