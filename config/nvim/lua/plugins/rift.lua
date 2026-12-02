@@ -26,9 +26,9 @@ return {
     dir = rift_dir,
     name = "rift",
     cond = (vim.uv or vim.loop).fs_stat(rift_dir .. "/plugin/rift.lua") ~= nil,
-    cmd = { "Rift", "RiftPick", "RiftHistory", "RiftLog", "RiftBranches", "RiftStash", "RiftPR", "RiftClose" },
+    cmd = { "Rift", "RiftPick", "RiftHistory", "RiftLog", "RiftBranches", "RiftStash", "RiftPR", "RiftIssues", "RiftClose" },
     -- These take over LazyVim's git keys on the same letters (status, diff, file history, log,
-    -- blame line, stash, open PRs), one key per job. Space g h stays the gitsigns hunk group.
+    -- blame line, stash, open PRs, issues), one key per job. Space g h stays the gitsigns hunk group.
     keys = {
       { "<leader>gs", "<cmd>Rift<cr>", desc = "Status (rift)" },
       { "<leader>gD", "<cmd>RiftPick<cr>", desc = "Diff: pick what to compare (rift)" },
@@ -37,13 +37,15 @@ return {
       { "<leader>gb", "<cmd>RiftBranches<cr>", desc = "Branches, push and fetch (rift)" },
       { "<leader>gS", "<cmd>RiftStash<cr>", desc = "Stash (rift)" },
       { "<leader>gp", "<cmd>RiftPR<cr>", desc = "Pull requests: review (rift)" },
+      { "<leader>gi", "<cmd>RiftIssues<cr>", desc = "Issues (rift)" },
     },
     opts = {},
   },
   -- LazyVim's Snacks picker claims Space g s, D, S and p too. lazy.nvim keeps whichever spec
   -- it reads first, and that order changes from one Neovim start to the next, so turn
   -- LazyVim's off here and rift owns them every time. Its GitHub issue pickers (i, I) and
-  -- all-PRs picker (P) go too; Space g d, its changed-hunk picker, stays.
+  -- all-PRs picker (P) go too, and rift's issues take Space g i; Space g d, its changed-hunk
+  -- picker, stays.
   {
     "folke/snacks.nvim",
     keys = {
