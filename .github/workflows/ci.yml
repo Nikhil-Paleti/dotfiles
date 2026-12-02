@@ -131,3 +131,6 @@ jobs:
 
       - name: A new shell starts cleanly
         run: bash .github/ci/startup.sh shell
+
+      - name: dot jj init (plain and LFS repos)
+        run: bash .github/ci/jj-init.sh
