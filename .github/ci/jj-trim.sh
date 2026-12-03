@@ -4,7 +4,12 @@
 # bookmarks and deletes the rest; git fetch and jj git fetch don't bring them back; fetching
 # and pushing your branches still work, a new one included; a branch fetched by name is
 # dropped by the next trim; a rerun with nothing to do says so. In a plain git repo whose
-# server calls trunk main: trunk is main. Needs jj (dot install).
+# server calls trunk main: trunk is main. Tags, against a server with tags (one only on a
+# deleted release branch): n changes nothing; y writes a backup, deletes the local copies of
+# origin's tags but keeps tags of your own, stops jj tracking origin's copies (so jj git push
+# --deleted can't delete them on the server), hides the release-only commits, and jj git fetch
+# brings no tags back; the printed undo puts everything back as it was; a rerun does nothing;
+# tags already deleted by hand only get untracked. Needs jj 0.44+ (dot install).
 set -euo pipefail
 repo="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 dot="$repo/bin/dot"
@@ -108,5 +113,77 @@ grep -q 'Trunk is main' <<<"$out" || fail "trunk is not main: $out"
 [[ "$(remote_refs "$tmp/plain")" == 'HEAD main mine ' ]] || fail "plain repo kept: $(remote_refs "$tmp/plain")"
 [[ ! -e "$tmp/plain/.jj" ]] || fail 'made a jj repo'
 echo '✓ plain git: trunk is main; keeps main and the checked-out branch'
+
+echo '--- Tags'
+git init -q -b main "$tmp/seed-tags"
+(
+  cd "$tmp/seed-tags"
+  for i in 1 2 3; do git commit -q --allow-empty -m "main $i"; done
+  git tag -a v1 -m v1 HEAD~1
+  git tag light HEAD~2
+  git checkout -q -b release HEAD~1
+  git commit -q --allow-empty -m 'release only'
+  git tag -a rel-1 -m rel-1 HEAD
+  git checkout -q main
+)
+git clone -q --bare "$tmp/seed-tags" "$tmp/server-tags.git"
+git -C "$tmp/server-tags.git" branch -q -D release
+# Everything about tags, as jj and git see them.
+tag_state() {
+  (cd "$1" && jj tag list --all-remotes -T 'name ++ if(remote, "@" ++ remote) ++ if(tracked, "+") ++ " "' &&
+    git for-each-ref --format='%(refname) %(objectname)' refs/tags | tr '\n' ' ')
+}
+released() { (cd "$1" && jj log --no-graph -r 'description(substring:"release only")' -T '"seen"'); }
+git clone -q "$tmp/server-tags.git" "$tmp/tags"
+t="$tmp/tags"
+(cd "$t" && "$dot" jj init </dev/null && jj git fetch) >/dev/null 2>&1
+git -C "$t" tag mine HEAD
+(cd "$t" && jj git import) >/dev/null 2>&1
+before=$(tag_state "$t")
+[[ "$before" == *'rel-1@origin+'* && "$(released "$t")" == seen ]] || fail "test setup: $before"
+
+if (cd "$t" && echo n | "$dot" jj trim); then fail 'went ahead on n'; fi
+[[ "$(tag_state "$t")" == "$before" ]] || fail 'n changed tags'
+echo '✓ n changes no tags'
+
+out=$(cd "$t" && echo y | "$dot" jj trim)
+grep -q "copies of 3 of origin's tags" <<<"$out" || fail "prompt: $out"
+grep -q 'hides commits' <<<"$out" || fail "prompt does not say commits get hidden: $out"
+[[ "$(git -C "$t" tag)" == mine ]] || fail "tags left: $(git -C "$t" tag | tr '\n' ' ')"
+names=$(cd "$t" && jj tag list --all-remotes -T 'name ++ if(remote, "@" ++ remote) ++ if(tracked, "+") ++ " "')
+[[ "$names" == 'light@origin mine mine@git+ rel-1@origin v1@origin ' ]] || fail "jj tags after trim: $names"
+[[ -z "$(released "$t")" ]] || fail 'the release-only commit still shows'
+push=$(cd "$t" && jj git push --deleted --dry-run 2>&1)
+grep -q 'Nothing changed' <<<"$push" || fail "a push would delete tags on the server: $push"
+backup=$(sed -n "s/.*(backup: \(.*\.refs\))$/\1/p" <<<"$out")
+[[ -f "$backup" && $(wc -l < "$backup") -eq 3 ]] || fail "backup: $backup"
+[[ "$(git -C "$tmp/server-tags.git" tag | tr '\n' ' ')" == 'light rel-1 v1 ' ]] || fail 'the server lost tags'
+echo '✓ y keeps your own tag, deletes the 3 copies after a backup, hides the release-only commit'
+echo '✓ jj no longer tracks them, so jj git push --deleted has nothing to delete'
+
+git -C "$tmp/seed-tags" tag v2 HEAD
+git -C "$tmp/seed-tags" push -q "$tmp/server-tags.git" v2
+(cd "$t" && git fetch -q && jj git fetch) >/dev/null 2>&1
+[[ "$(git -C "$t" tag)" == mine ]] || fail "a fetch brought tags: $(git -C "$t" tag | tr '\n' ' ')"
+out2=$(cd "$t" && "$dot" jj trim </dev/null)
+grep -q 'Nothing to trim' <<<"$out2" || fail "a rerun with nothing to do said: $out2"
+echo '✓ jj git fetch brings no tags; a rerun has nothing to do'
+
+undo=$(sed -n '/To undo the tag step/,/For one tag/p' <<<"$out" | sed -n 's/^  //p')
+[[ $(wc -l <<<"$undo") -eq 4 ]] || fail "undo: $undo"
+(cd "$t" && while IFS= read -r line; do bash -c "$line"; done <<<"$undo") >/dev/null 2>&1
+[[ "$(tag_state "$t")" == "$before" ]] || fail "undo: $(tag_state "$t") want $before"
+[[ "$(released "$t")" == seen ]] || fail 'undo: the release-only commit is still hidden'
+echo '✓ the printed undo puts every tag, its tracking and the release-only commit back'
+
+git clone -q "$tmp/server-tags.git" "$tmp/byhand"
+(cd "$tmp/byhand" && "$dot" jj init </dev/null && jj git fetch && jj tag delete 'glob:*') >/dev/null 2>&1
+push=$(cd "$tmp/byhand" && jj git push --deleted --dry-run 2>&1)
+grep -q 'delete' <<<"$push" || fail "test setup: tags deleted by hand should be pending deletion: $push"
+out=$(cd "$tmp/byhand" && echo y | "$dot" jj trim)
+grep -q "jj stops tracking 4 of origin's tags" <<<"$out" || fail "by hand: $out"
+push=$(cd "$tmp/byhand" && jj git push --deleted --dry-run 2>&1)
+grep -q 'Nothing changed' <<<"$push" || fail "by hand: a push would still delete tags: $push"
+echo '✓ tags deleted by hand: trim stops jj tracking them, so no push deletes them on the server'
 
 rm -rf "$tmp"

@@ -28,7 +28,7 @@ dot add jq                  # install a new tool and add it to packages.txt
 dot remove jq               # uninstall it and take it off the list
 dot kb status               # is the keyboard layer running? (also start, stop)
 dot jj init                 # turn this git checkout into a colocated jj repo
-dot jj trim                 # keep only trunk and your branches from origin
+dot jj trim                 # keep only trunk and your branches (and no tags) from origin
 dot doctor                  # check every piece and say what's broken
 dot version                 # version here and the last installs
 dot --help                  # every command; dot kb --help for one
@@ -51,6 +51,14 @@ branches. It deletes this repo's copies of origin's branches except trunk
 bookmark you have here, after asking y/N. The server keeps them all. Fetches
 then bring only trunk; `jj git fetch --tracked`, or `F` in rift, brings your
 branches too, and `W` in rift still finds any branch by name.
+
+In a colocated jj repo (jj 0.44+) it also deletes this repo's copies of
+origin's tags, which slow every jj command the same way. It writes a backup
+first (in `.git/dot-jj-trim`), keeps tags of your own, stops jj tracking
+origin's tags so no `jj git push` can delete them on the server, and sets
+fetches to bring no tags. jj then hides commits only those tags reach, like
+old release history. It prints the exact undo; `jj git fetch --tag NAME` gets
+one tag back.
 
 ## Packages
 
