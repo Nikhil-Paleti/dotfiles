@@ -128,6 +128,8 @@ jj git fetch -b NAME. Run it again whenever copies pile up.
 
 In a colocated jj repo (jj 0.44+) it does the same for origin's tags, in the same y/N:
   - lists the tag copies it deletes; keeps tags of your own or on another commit
+  - when jj has no record of origin's tags (a fresh git clone), reads them with
+    git ls-remote, which only reads, and deletes only copies that match by name and commit
   - writes a backup to .git/dot-jj-trim first, and prints the exact undo
   - stops jj tracking origin's tags, so no jj git push can delete them on the server
   - sets jj git fetch and git fetch to bring no tags (jj git fetch --tag NAME gets one)

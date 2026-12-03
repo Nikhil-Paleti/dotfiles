@@ -9,7 +9,10 @@
 # origin's tags but keeps tags of your own, stops jj tracking origin's copies (so jj git push
 # --deleted can't delete them on the server), hides the release-only commits, and jj git fetch
 # brings no tags back; the printed undo puts everything back as it was; a rerun does nothing;
-# tags already deleted by hand only get untracked. Needs jj 0.44+ (dot install).
+# tags already deleted by hand only get untracked. In a fresh git clone jj never fetched into
+# (so jj has no record of origin's tags): trim reads origin's tags with git ls-remote and deletes
+# only copies that match by name and commit, and if the server can't be read it deletes no tag.
+# In every tags case the server's files are byte-identical before and after. Needs jj 0.44+.
 set -euo pipefail
 repo="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 dot="$repo/bin/dot"
@@ -28,6 +31,11 @@ fail() { echo "✗ $*" >&2; exit 1; }
 bookmarks() {
   (cd "$1" && shift && jj bookmark list --all-remotes -T 'name ++ if(remote, "@" ++ remote) ++ if(tracked, "+") ++ "\n"' "$@") |
     grep -v '@git' | tr '\n' ' '
+}
+# Every file of a server repo and its bytes, as one hash: any write to the server changes it.
+server_state() {
+  (cd "$1" && { find . -type f | LC_ALL=C sort; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 cat; } |
+    git hash-object --stdin)
 }
 remote_refs() { git -C "$1" for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin | LC_ALL=C sort | tr '\n' ' '; }
 # A server repo with trunk $2 and branches feat-1..200, mine and feat/other.
@@ -152,7 +160,9 @@ if (cd "$t" && echo n | "$dot" jj trim); then fail 'went ahead on n'; fi
 [[ "$(tag_state "$t")" == "$before" ]] || fail 'n changed tags'
 echo '✓ n changes no tags'
 
+served=$(server_state "$tmp/server-tags.git")
 out=$(cd "$t" && echo y | "$dot" jj trim)
+[[ "$(server_state "$tmp/server-tags.git")" == "$served" ]] || fail 'trim changed the server'
 grep -q "copies of 3 of origin's tags" <<<"$out" || fail "prompt: $out"
 grep -q 'hides commits' <<<"$out" || fail "prompt does not say commits get hidden: $out"
 [[ "$(git -C "$t" tag)" == mine ]] || fail "tags left: $(git -C "$t" tag | tr '\n' ' ')"
@@ -191,5 +201,61 @@ grep -q "jj stops tracking 4 of origin's tags" <<<"$out" || fail "by hand: $out"
 push=$(cd "$tmp/byhand" && jj git push --deleted --dry-run 2>&1)
 grep -q 'Nothing changed' <<<"$push" || fail "by hand: a push would still delete tags: $push"
 echo '✓ tags deleted by hand: trim stops jj tracking them, so no push deletes them on the server'
+
+echo '--- Tags in a fresh git clone that jj has never fetched into'
+# The server has light, rel-1, v1 and v2. Here: light moved to another commit, plus mine.
+git clone -q "$tmp/server-tags.git" "$tmp/fresh"
+f="$tmp/fresh"
+(cd "$f" && "$dot" jj init </dev/null) >/dev/null 2>&1
+git -C "$f" tag -f light HEAD >/dev/null
+git -C "$f" tag mine HEAD
+(cd "$f" && jj git import) >/dev/null 2>&1
+[[ "$(tag_state "$f")" != *@origin* ]] || fail "test setup: jj already has origin's tags: $(tag_state "$f")"
+before=$(tag_state "$f")
+served=$(server_state "$tmp/server-tags.git")
+
+if (cd "$f" && echo n | "$dot" jj trim); then fail 'went ahead on n'; fi
+[[ "$(tag_state "$f")" == "$before" ]] || fail 'n changed tags'
+[[ -z "$(git -C "$f" config --get remote.origin.tagOpt || true)" ]] || fail 'n set tagOpt'
+echo '✓ n changes no tags'
+
+out=$(cd "$f" && echo y | "$dot" jj trim)
+[[ "$(server_state "$tmp/server-tags.git")" == "$served" ]] || fail 'trim changed the server'
+grep -q "copies of 3 of origin's tags (checked against origin just now)" <<<"$out" || fail "prompt: $out"
+[[ "$(git -C "$f" tag | tr '\n' ' ')" == 'light mine ' ]] || fail "tags left: $(git -C "$f" tag | tr '\n' ' ')"
+[[ "$(git -C "$f" rev-parse 'light^{commit}')" == "$(git -C "$f" rev-parse HEAD)" ]] || fail 'light moved'
+[[ "$(cd "$f" && jj config get remotes.origin.fetch-tags)" == '~*' ]] || fail 'jj fetch-tags not set'
+[[ "$(git -C "$f" config --get remote.origin.tagOpt)" == '--no-tags' ]] || fail 'git tagOpt not set'
+push=$(cd "$f" && jj git push --deleted --dry-run 2>&1)
+grep -q 'Nothing changed' <<<"$push" || fail "a push would delete tags on the server: $push"
+[[ "$(git -C "$tmp/server-tags.git" tag | tr '\n' ' ')" == 'light rel-1 v1 v2 ' ]] || fail 'the server lost tags'
+echo '✓ y deletes the 3 copies that match the server; keeps light (another commit) and mine'
+echo "✓ the server's files are byte-identical, and jj git push --deleted has nothing to delete"
+
+(cd "$f" && git fetch -q && jj git fetch) >/dev/null 2>&1
+[[ "$(git -C "$f" tag | tr '\n' ' ')" == 'light mine ' ]] || fail "a fetch brought tags: $(git -C "$f" tag | tr '\n' ' ')"
+[[ "$(tag_state "$f")" != *@origin* ]] || fail "jj git fetch recorded origin's tags: $(tag_state "$f")"
+out2=$(cd "$f" && "$dot" jj trim </dev/null)
+grep -q 'Nothing to trim' <<<"$out2" || fail "a rerun with nothing to do said: $out2"
+[[ "$(server_state "$tmp/server-tags.git")" == "$served" ]] || fail 'the rerun changed the server'
+echo '✓ git fetch and jj git fetch bring no tags; a rerun has nothing to do'
+
+undo=$(sed -n '/To undo the tag step/,/For one tag/p' <<<"$out" | sed -n 's/^  //p')
+[[ $(wc -l <<<"$undo") -eq 3 ]] || fail "undo: $undo"
+(cd "$f" && while IFS= read -r line; do bash -c "$line"; done <<<"$undo") >/dev/null 2>&1
+[[ "$(tag_state "$f")" == "$before" ]] || fail "undo: $(tag_state "$f") want $before"
+[[ -z "$(git -C "$f" config --get remote.origin.tagOpt || true)" ]] || fail 'undo left tagOpt'
+echo '✓ the printed undo puts every tag and setting back'
+
+git clone -q "$tmp/server-tags.git" "$tmp/offline"
+(cd "$tmp/offline" && "$dot" jj init </dev/null) >/dev/null 2>&1
+git -C "$tmp/offline" remote set-url origin "$tmp/no-such-server.git"
+before=$(git -C "$tmp/offline" for-each-ref --format='%(refname) %(objectname)' refs/tags)
+out=$(cd "$tmp/offline" && echo y | "$dot" jj trim 2>&1)
+grep -q "couldn't read origin's tags, so no tag copies are deleted" <<<"$out" || fail "offline: $out"
+[[ "$(git -C "$tmp/offline" for-each-ref --format='%(refname) %(objectname)' refs/tags)" == "$before" ]] ||
+  fail 'offline: tags were deleted'
+[[ "$(git -C "$tmp/offline" config --get remote.origin.tagOpt)" == '--no-tags' ]] || fail 'offline: tagOpt not set'
+echo "✓ when origin can't be read, no tag is deleted; fetches still stop bringing tags"
 
 rm -rf "$tmp"

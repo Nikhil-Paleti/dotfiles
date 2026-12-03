@@ -56,7 +56,10 @@ In a colocated jj repo (jj 0.44+) it also deletes this repo's copies of
 origin's tags, which slow every jj command the same way. It writes a backup
 first (in `.git/dot-jj-trim`), keeps tags of your own, stops jj tracking
 origin's tags so no `jj git push` can delete them on the server, and sets
-fetches to bring no tags. jj then hides commits only those tags reach, like
+fetches to bring no tags. In a fresh git clone that jj has never fetched
+into, it reads origin's tags with `git ls-remote` (which only reads) and
+deletes only copies whose name and commit match. Nothing is ever pushed or
+written to the server. jj then hides commits only those tags reach, like
 old release history. It prints the exact undo; `jj git fetch --tag NAME` gets
 one tag back.
 
