@@ -28,7 +28,7 @@ Commands:
   remove     uninstall a tool you added and take it out of packages.txt
   kb         start, stop, restart or check the keyboard layer
   jj init    turn this git checkout into a jj repo colocated with git
-  jj trim    drop this repo's copies of the server's branches but trunk and yours
+  jj trim    drop this repo's copies of the server's branches but trunk and yours, and its tags
   doctor     check each installed piece and say what's broken
   version    this checkout's version and the last installs here
   help       this list
@@ -124,6 +124,14 @@ keeps every branch. Works in a jj repo or a plain git checkout.
     bring the rest back; jj git fetch --tracked (or F in rift) fetches your branches too
 Any other branch: W in rift lists every name on the server and f fetches one, or
 jj git fetch -b NAME. Run it again whenever copies pile up.
+
+In a colocated jj repo (jj 0.44+) it does the same for origin's tags, in the same y/N:
+  - lists the tag copies it deletes; keeps tags of your own or on another commit
+  - writes a backup to .git/dot-jj-trim first, and prints the exact undo
+  - stops jj tracking origin's tags, so no jj git push can delete them on the server
+  - sets jj git fetch and git fetch to bring no tags (jj git fetch --tag NAME gets one)
+jj then hides commits only those tags reach, like old release history.
+Refuses during a git merge or rebase, or when jj has a conflicted tag.
 HELP
     doctor) cat <<'HELP' ;;
 Usage: dot doctor

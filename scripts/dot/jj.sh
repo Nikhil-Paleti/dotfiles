@@ -1,5 +1,6 @@
 # `dot jj init`: turn the git checkout you're in into a jj repo colocated with git.
-# `dot jj trim`: drop this repo's copies of origin's branches except trunk and yours.
+# `dot jj trim`: drop this repo's copies of origin's branches except trunk and yours, and
+# (in a colocated jj repo) its copies of origin's tags.
 # jj can't run Git LFS filters: it would read downloaded LFS files as edits to their pointers.
 # So in a repo with LFS files, this first turns them back into pointers (after asking) and sets
 # git-lfs to skip downloads in this checkout. The files stay on the LFS server and in
@@ -108,6 +109,15 @@ dot_jj_trim() {
   cd "$top" || return 1
   git remote get-url "$remote" >/dev/null 2>&1 ||
     { echo "This repo has no remote called $remote, so there's nothing to trim." >&2; return 1; }
+  local gitdir op
+  gitdir=$(git rev-parse --absolute-git-dir) || return 1
+  for op in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply BISECT_LOG; do
+    if [[ -e "$gitdir/$op" ]]; then
+      echo "A git merge, rebase, cherry-pick, revert or bisect is in progress here ($op), so nothing changed." >&2
+      echo 'Finish or abort it, then run dot jj trim again.' >&2
+      return 1
+    fi
+  done
   local jj=0
   if [[ -e .jj ]]; then
     command -v jj >/dev/null 2>&1 ||
@@ -154,40 +164,86 @@ dot_jj_trim() {
   n=$(wc -l < "$tmp/drop" | tr -d ' ')
   total=$(awk '$2 != "HEAD"' "$tmp/all" | wc -l | tr -d ' ')
 
-  local want="+refs/heads/$trunk:refs/remotes/$remote/$trunk" have
+  local want="+refs/heads/$trunk:refs/remotes/$remote/$trunk" have branches=1
   have=$(git config --get-all "remote.$remote.fetch" || true)
-  if ((n == 0)) && [[ "$have" == "$want" ]]; then
+  ((n == 0)) && [[ "$have" == "$want" ]] && branches=0
+
+  # Tags, in a colocated jj repo: jj 0.44+ keeps origin's tags as name@origin, so the local
+  # copies that match them can go. ntags local copies go, nuntrack of origin's tags stop
+  # being tracked (so no jj git push can delete them on the server), and jj git fetch
+  # (jjcfg) and git fetch (gitcfg) stop bringing tags where they still would.
+  local tags=0 ntags=0 nuntrack=0 nkeep=0 jjcfg=0 gitcfg=0 tagnote=''
+  # (No head -n 1 below: under pipefail, the jj it cuts off would fail the check.)
+  if ((jj)) && [[ -n "$(git for-each-ref --count=1 --format=x refs/tags)$(jj tag list --all-remotes -T '"x"' 2>/dev/null || true)" ]]; then
+    if ! jj_at_least 44; then
+      tagnote="Tags: left alone, since jj before 0.44 doesn't keep $remote's tags apart ($(jj --version))."
+    elif ! jj_colocated "$gitdir"; then
+      tagnote='Tags: left alone, since this jj repo is not colocated with git.'
+    else
+      jj_trim_tag_plan "$remote" "$tmp" || return 1
+      ntags=$(wc -l < "$tmp/tagdrop" | tr -d ' ')
+      nuntrack=$(wc -l < "$tmp/untrack" | tr -d ' ')
+      nkeep=$(wc -l < "$tmp/tagkeep" | tr -d ' ')
+      if [[ -s "$tmp/rtags" ]]; then
+        [[ "$(jj config get "remotes.$remote.fetch-tags" 2>/dev/null || true)" == '~*' ]] || jjcfg=1
+        [[ "$(git config --get "remote.$remote.tagOpt" || true)" == '--no-tags' ]] || gitcfg=1
+      fi
+      ((ntags + nuntrack + jjcfg + gitcfg > 0)) && tags=1
+    fi
+  fi
+
+  if ((branches == 0 && tags == 0)); then
     echo "Nothing to trim: this repo keeps only $trunk and your branches from $remote."
+    [[ -z "$tagnote" ]] || echo "$tagnote"
     return 0
   fi
 
-  echo "Trunk is $trunk ($remote's default branch)."
-  if ((n > 0)); then
-    echo "This deletes this repo's copies of $n of $remote's $total branches. It keeps $trunk"
-    echo "and your branches ($((total - n)) in all). The server keeps every branch."
+  if ((branches)); then
+    echo "Trunk is $trunk ($remote's default branch)."
+    if ((n > 0)); then
+      echo "This deletes this repo's copies of $n of $remote's $total branches. It keeps $trunk"
+      echo "and your branches ($((total - n)) in all). The server keeps every branch."
+    fi
+    echo "Fetches will then bring only $trunk (and your branches when you fetch them)."
   fi
-  echo "Fetches will then bring only $trunk (and your branches when you fetch them)."
+  if ((tags)); then
+    ((branches == 0)) || echo
+    jj_trim_tag_prompt "$remote" "$tmp" "$ntags" "$nuntrack" "$nkeep" $((jjcfg + gitcfg))
+  elif [[ -n "$tagnote" ]]; then
+    echo "$tagnote"
+  fi
   printf 'Go ahead? [y/N] '
   local reply=''
   read -r reply || true
   [[ "$reply" == [yY] || "$reply" == [yY][eE][sS] ]] || { echo 'Nothing changed.'; return 1; }
 
-  # One transaction; each copy is deleted only if it still points where it did above.
-  if ((n > 0)); then
-    awk -v r="refs/remotes/$remote/" '{ print "delete " r $2 " " $1 }' "$tmp/drop" | git update-ref --stdin ||
-      { echo 'Deleting the copies failed, so none were deleted.' >&2; return 1; }
-  fi
-  git remote set-branches "$remote" "$trunk" || return 1
-  if ((jj)); then
-    # jj would drop them on its next command anyway; doing it now keeps that wait here.
-    jj git import --quiet || return 1
+  # Before anything is deleted: a backup of every tag copy that goes, to restore from.
+  local backup=''
+  if ((tags)); then
+    backup=$(jj_trim_tag_backup "$remote" "$tmp") || return 1
   fi
 
-  ((n == 0)) || echo "✓ Deleted $n copies of $remote's branches"
-  if ((jj)); then
-    echo "✓ git fetch and jj git fetch now bring only $trunk"
-  else
-    echo "✓ git fetch now brings only $trunk"
+  if ((branches)); then
+    # One transaction; each copy is deleted only if it still points where it did above.
+    if ((n > 0)); then
+      awk -v r="refs/remotes/$remote/" '{ print "delete " r $2 " " $1 }' "$tmp/drop" | git update-ref --stdin ||
+        { echo 'Deleting the copies failed, so none were deleted.' >&2; return 1; }
+    fi
+    git remote set-branches "$remote" "$trunk" || return 1
+    if ((jj)); then
+      # jj would drop them on its next command anyway; doing it now keeps that wait here.
+      jj git import --quiet || return 1
+    fi
+
+    ((n == 0)) || echo "✓ Deleted $n copies of $remote's branches"
+    if ((jj)); then
+      echo "✓ git fetch and jj git fetch now bring only $trunk"
+    else
+      echo "✓ git fetch now brings only $trunk"
+    fi
+  fi
+  if ((tags)); then
+    jj_trim_tags "$remote" "$tmp" "$jjcfg" "$gitcfg" "$backup" || return 1
   fi
   echo
   if ((jj)); then
@@ -198,6 +254,173 @@ dot_jj_trim() {
     echo "Any other branch: git fetch $remote NAME:refs/remotes/$remote/NAME, or W then f in rift."
   fi
   echo "To fetch every branch again: git remote set-branches $remote '*' then git fetch."
+  if ((tags)); then
+    echo
+    jj_trim_tag_undo "$remote" "$backup" "$jjcfg" "$gitcfg"
+  fi
+}
+
+# True if this jj repo is colocated: jj's git store is this checkout's .git ($1).
+jj_colocated() {
+  local store
+  store=$(jj git root 2>/dev/null) || return 1
+  [[ "$(cd "$store" 2>/dev/null && pwd -P)" == "$(cd "$1" && pwd -P)" ]]
+}
+
+# Works out the tag step, into files in $2:
+#   rtags    origin's tags as jj has them: name, t or u (tracked or not), commit
+#   tagdrop  name and git object of each local tag on the same commit as origin's copy
+#   tagkeep  local tags that are only here or differ from origin's: never touched
+#   untrack  origin's tags jj tracks whose local tag goes or is already deleted here
+# Refuses, saying why, if jj has a conflicted tag.
+jj_trim_tag_plan() {
+  local remote=$1 dir=$2 conflicted
+  conflicted=$(jj tag list --conflicted -T 'name ++ "\n"') ||
+    { echo 'jj tag list failed, so nothing changed.' >&2; return 1; }
+  if [[ -n "$conflicted" ]]; then
+    echo 'These tags are conflicted in jj, so nothing changed:' >&2
+    printf '%s\n' "$conflicted" | sed -n '1,10s/^/  /p' >&2
+    echo 'Settle them with jj tag set or jj tag delete, then run dot jj trim again.' >&2
+    return 1
+  fi
+  jj tag list --all-remotes -T "if(remote == \"$remote\", name ++ \"\\t\" ++ if(tracked, \"t\", \"u\") ++ \"\\t\" ++ if(normal_target, normal_target.commit_id(), \"-\") ++ \"\\n\")" \
+    > "$dir/rtags" || { echo 'jj tag list failed, so nothing changed.' >&2; return 1; }
+  git for-each-ref --format='%(refname:lstrip=2)%09%(objectname)%09%(objecttype)%09%(*objectname)%09%(*objecttype)' \
+    refs/tags > "$dir/ltags" || return 1
+  : > "$dir/tagdrop" && : > "$dir/tagkeep" && : > "$dir/untrack" || return 1
+  # A local tag goes only if it names the very commit origin's copy does (a lightweight tag,
+  # or an annotated tag of a commit); anything else is kept as it is.
+  awk -F '\t' -v OFS='\t' -v drop="$dir/tagdrop" -v keep="$dir/tagkeep" -v untrack="$dir/untrack" '
+    FNR == NR { if ($3 != "-") at[$1] = $3; if ($2 == "t") tracked[$1] = 1; next }
+    {
+      here[$1] = 1
+      peeled = ""
+      if ($3 == "commit") peeled = $2
+      else if ($3 == "tag" && $5 == "commit") peeled = $4
+      if (peeled != "" && ($1 in at) && at[$1] == peeled) { print $1, $2 > drop; gone[$1] = 1 }
+      else print $1 > keep
+    }
+    END { for (t in tracked) if (!(t in here) || (t in gone)) print t > untrack }
+  ' "$dir/rtags" "$dir/ltags" || return 1
+  LC_ALL=C sort -o "$dir/tagdrop" "$dir/tagdrop"
+  LC_ALL=C sort -o "$dir/untrack" "$dir/untrack"
+}
+
+# The tag part of the y/N question.
+jj_trim_tag_prompt() {
+  local remote=$1 dir=$2 ntags=$3 nuntrack=$4 nkeep=$5 tagcfg=$6
+  if ((ntags > 0)); then
+    echo "Tags: this deletes this repo's copies of $ntags of $remote's tags:"
+    cut -f 1 "$dir/tagdrop" | sed -n '1,10p' | paste -sd ' ' - | sed 's/^/  /'
+    ((ntags <= 10)) || echo "  and $((ntags - 10)) more (all listed in the backup)"
+    ((nkeep == 0)) || echo "It keeps tags of your own that $remote doesn't have, or has on another commit ($nkeep)."
+    echo "jj then hides commits that only those tags reach, like old release history. They stay"
+    echo "in git, and the undo printed at the end brings the tags and those commits back."
+  fi
+  if ((nuntrack > 0)); then
+    echo "jj stops tracking $nuntrack of $remote's tags, so no jj git push can delete them on $remote."
+  fi
+  ((tagcfg == 0)) || echo "jj git fetch and git fetch will then bring no tags; jj git fetch --tag NAME gets one."
+  echo "The server keeps every tag. Your working copy and bookmarks are not touched."
+}
+
+# Writes the backup before anything changes, and prints its path: a git update-ref --stdin
+# file that recreates every tag copy that goes, the list of tags jj stops tracking, and
+# jj's fetch-tags and git's tagOpt as this repo set them before (empty if unset). Checks the
+# counts match.
+jj_trim_tag_backup() {
+  local remote=$1 dir=$2 common stamp backup
+  common=$(cd "$(git rev-parse --git-common-dir)" && pwd -P) || return 1
+  stamp=$(date +%Y%m%d-%H%M%S)
+  backup="$common/dot-jj-trim/tags-$stamp"
+  mkdir -p "$common/dot-jj-trim" || return 1
+  if ! awk -F '\t' '{ print "create refs/tags/" $1 " " $2 }' "$dir/tagdrop" > "$backup.refs" ||
+    ! cp "$dir/untrack" "$backup.tracked" ||
+    ! { jj config list --repo -T 'value' "remotes.$remote.fetch-tags" 2>/dev/null || true; } > "$backup.fetch-tags" ||
+    ! { git config --local --get "remote.$remote.tagOpt" || true; } > "$backup.tagopt"; then
+    echo 'Writing the tag backup failed, so nothing changed.' >&2
+    return 1
+  fi
+  if [[ "$(wc -l < "$backup.refs")" != "$(wc -l < "$dir/tagdrop")" ||
+    "$(wc -l < "$backup.tracked")" != "$(wc -l < "$dir/untrack")" ]]; then
+    echo "The tag backup in $backup.* is incomplete, so nothing changed." >&2
+    return 1
+  fi
+  printf '%s\n' "$backup"
+}
+
+# The tag step itself. Fetches stop bringing tags first. Then the local copies go in one
+# transaction (each only if it still points where it did) and jj takes that in, which hides
+# commits only those tags reached. jj then still tracks origin's copies, and would push their
+# deletion on jj git push --deleted, so straight away it stops tracking them. (Untracking
+# first would leave every release commit showing as a head.) If this stops between the two,
+# a rerun of dot jj trim finishes the untracking.
+jj_trim_tags() {
+  local remote=$1 dir=$2 jjcfg=$3 gitcfg=$4 backup=$5 ntags nuntrack
+  ntags=$(wc -l < "$dir/tagdrop" | tr -d ' ')
+  nuntrack=$(wc -l < "$dir/untrack" | tr -d ' ')
+  if ((jjcfg)); then
+    jj config set --repo "remotes.$remote.fetch-tags" '"~*"' ||
+      { echo "Setting remotes.$remote.fetch-tags failed, so no tags were deleted." >&2; return 1; }
+  fi
+  if ((gitcfg)); then
+    git config --local "remote.$remote.tagOpt" --no-tags ||
+      { echo "Setting remote.$remote.tagOpt failed, so no tags were deleted." >&2; return 1; }
+  fi
+  if ((ntags > 0)); then
+    awk -F '\t' '{ print "delete refs/tags/" $1 " " $2 }' "$dir/tagdrop" | git update-ref --stdin ||
+      { echo 'Deleting the tag copies failed, so none were deleted.' >&2; return 1; }
+    if ! jj git import --quiet; then
+      echo "jj git import failed after the tag copies were deleted. Run dot jj trim again before" >&2
+      echo "any jj git push. The backup is $backup.*" >&2
+      return 1
+    fi
+  fi
+  if ((nuntrack > 0)); then
+    if ! sed 's/^/exact:/' "$dir/untrack" | tr '\n' '\0' |
+      xargs -0 -n 5000 jj tag untrack --quiet --ignore-working-copy --remote "$remote"; then
+      echo "Untracking $remote's tags failed. Run dot jj trim again before any jj git push," >&2
+      echo "since jj git push --deleted would delete them on $remote. The backup is $backup.*" >&2
+      return 1
+    fi
+  fi
+
+  # Check: a second plan has nothing left to do.
+  jj_trim_tag_plan "$remote" "$dir" || return 1
+  if [[ -s "$dir/tagdrop" || -s "$dir/untrack" ]]; then
+    echo "Some tags were not trimmed. Run dot jj trim again before any jj git push. The backup is $backup.*" >&2
+    return 1
+  fi
+  ((ntags == 0)) || echo "✓ Deleted $ntags copies of $remote's tags (backup: $backup.refs)"
+  ((nuntrack == 0)) || echo "✓ jj no longer tracks $nuntrack of $remote's tags"
+  ((jjcfg == 0)) || echo '✓ jj git fetch no longer brings tags'
+  ((gitcfg == 0)) || echo '✓ git fetch no longer brings tags'
+}
+
+# The exact commands that put the tag step back.
+jj_trim_tag_undo() {
+  local remote=$1 backup=$2 jjcfg=$3 gitcfg=$4 old
+  echo 'To undo the tag step, run these here:'
+  if ((jjcfg)); then
+    old=$(cat "$backup.fetch-tags")
+    if [[ -n "$old" ]]; then
+      echo "  jj config set --repo remotes.$remote.fetch-tags '$old'"
+    else
+      echo "  jj config unset --repo remotes.$remote.fetch-tags"
+    fi
+  fi
+  if ((gitcfg)); then
+    old=$(cat "$backup.tagopt")
+    if [[ -n "$old" ]]; then
+      echo "  git config --local remote.$remote.tagOpt '$old'"
+    else
+      echo "  git config --local --unset remote.$remote.tagOpt"
+    fi
+  fi
+  [[ ! -s "$backup.refs" ]] || echo "  git update-ref --stdin < '$backup.refs' && jj git import"
+  [[ ! -s "$backup.tracked" ]] ||
+    printf '%s\n' "  sed 's/^/exact:/' '$backup.tracked' | tr '\\n' '\\0' | xargs -0 -n 5000 jj tag track --remote $remote"
+  echo "For one tag only: jj git fetch --tag NAME"
 }
 
 # True if jj here is 0.<minor> or newer.
