@@ -47,7 +47,7 @@ settle() { local n=0; while ls "$XDG_CACHE_HOME"/dotfiles/starship-jj/*.lock >/d
 shells=(bash)
 if [[ -x /bin/bash && "$(command -v bash)" != /bin/bash ]]; then shells+=(/bin/bash); fi
 for sh in "${shells[@]}"; do
-  echo "Module under $("$sh" -c 'echo "$BASH_VERSION"') ($sh):"
+  echo "Module under $sh: $("$sh" --version | head -n 1)"
   rm -rf "$XDG_CACHE_HOME" && : >"$FAKE_JJ_LOG"
 
   export FAKE_JJ_DELAY=0 FAKE_JJ_CHANGE=aaaa
