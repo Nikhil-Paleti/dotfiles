@@ -5,16 +5,45 @@
 [git_branch]
 only_attached = true
 
-# jj repos: working-copy change ID and the nearest bookmark at or below it, like `trtwltsw main`.
-# --ignore-working-copy keeps it fast (~20 ms) and never snapshots or locks the repo.
+# jj repos: working-copy change ID and the nearest bookmark at or below it, like `trtwltsw on main`.
+# jj runs in the background so the prompt never waits on it. The prompt waits up to 0.2 s for
+# that run: small repos show the current change. Where jj is slower (a repo with tens of
+# thousands of remote branches), the prompt shows what the last run found and the new run's
+# result shows at the next prompt, so it can be one command behind (and blank the very first
+# time). Runs never overlap; results are kept per folder in ~/.cache/dotfiles/starship-jj.
+# --ignore-working-copy: the runs never snapshot or lock the repo.
 [custom.jj]
 description = "jj working-copy change and nearest bookmark"
 detect_folders = [".jj"]
 shell = ["bash", "--noprofile", "--norc"]
 command = '''
-id=$(jj log --no-graph --ignore-working-copy --color never -r @ -T 'change_id.shortest(8)' 2>/dev/null)
-bm=$(jj log --no-graph --ignore-working-copy --color never -r 'latest(::@ & bookmarks())' -T 'local_bookmarks.map(|b| b.name()).join(" ")' 2>/dev/null)
-printf '%s' "$id${bm:+ on $bm}"
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/starship-jj
+[ -d "$cache" ] || mkdir -p "$cache" 2>/dev/null || exit 0
+key=${PWD//\//%}
+out=$cache/$key lock=$cache/$key.lock
+# A run that was killed leaves its lock behind; one older than a minute is stale.
+if [ -d "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then rmdir "$lock" 2>/dev/null; fi
+# Start a run unless one is going. Every background job gets its own stdin, stdout and
+# stderr: Starship waits until nothing holds its pipes open.
+if mkdir "$lock" 2>/dev/null; then
+  (
+    id=$(jj log --no-graph --ignore-working-copy --color never -r @ -T 'change_id.shortest(8)')
+    bm=$(jj log --no-graph --ignore-working-copy --color never -r 'latest(::@ & bookmarks())' -T 'local_bookmarks.map(|b| b.name()).join(" ")')
+    printf '%s' "$id${bm:+ on $bm}" >"$out.new" && mv -f "$out.new" "$out"
+    rmdir "$lock"
+  ) </dev/null >/dev/null 2>&1 &
+  run=$!
+  # Wait for the run, but no longer than 0.2 s: a timer interrupts the wait.
+  trap : USR1
+  (sleep 0.2; kill -USR1 $$) </dev/null >/dev/null 2>&1 &
+  timer=$!
+  wait "$run"
+  kill "$timer" 2>/dev/null
+fi
+line=
+if [ -f "$out" ]; then IFS= read -r line <"$out"; fi
+printf '%s' "$line"
+exit 0
 '''
 symbol = "󱗆 "
 style = "bold purple"

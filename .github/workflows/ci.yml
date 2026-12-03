@@ -132,6 +132,9 @@ jobs:
       - name: A new shell starts cleanly
         run: bash .github/ci/startup.sh shell
 
+      - name: Starship jj module never waits on jj
+        run: bash .github/ci/starship-jj.sh
+
       - name: dot jj init (plain and LFS repos)
         run: bash .github/ci/jj-init.sh
 
