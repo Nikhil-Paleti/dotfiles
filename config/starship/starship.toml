@@ -18,11 +18,13 @@ detect_folders = [".jj"]
 shell = ["bash", "--noprofile", "--norc"]
 command = '''
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/starship-jj
-mkdir -p "$cache" 2>/dev/null || exit 0
-key=$(printf '%s' "$PWD" | cksum)
-out=$cache/${key%% *} lock=$cache/${key%% *}.lock
+[ -d "$cache" ] || mkdir -p "$cache" 2>/dev/null || exit 0
+key=${PWD//\//%}
+out=$cache/$key lock=$cache/$key.lock
 # A run that was killed leaves its lock behind; one older than a minute is stale.
 if [ -d "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then rmdir "$lock" 2>/dev/null; fi
+# Start a run unless one is going. Every background job gets its own stdin, stdout and
+# stderr: Starship waits until nothing holds its pipes open.
 if mkdir "$lock" 2>/dev/null; then
   (
     id=$(jj log --no-graph --ignore-working-copy --color never -r @ -T 'change_id.shortest(8)')
@@ -30,10 +32,17 @@ if mkdir "$lock" 2>/dev/null; then
     printf '%s' "$id${bm:+ on $bm}" >"$out.new" && mv -f "$out.new" "$out"
     rmdir "$lock"
   ) </dev/null >/dev/null 2>&1 &
+  run=$!
+  # Wait for the run, but no longer than 0.2 s: a timer interrupts the wait.
+  trap : USR1
+  (sleep 0.2; kill -USR1 $$) </dev/null >/dev/null 2>&1 &
+  timer=$!
+  wait "$run"
+  kill "$timer" 2>/dev/null
 fi
-n=0
-while [ -d "$lock" ] && [ "$n" -lt 10 ]; do sleep 0.02; n=$((n + 1)); done
-cat "$out" 2>/dev/null
+line=
+if [ -f "$out" ]; then IFS= read -r line <"$out"; fi
+printf '%s' "$line"
 exit 0
 '''
 symbol = "󱗆 "

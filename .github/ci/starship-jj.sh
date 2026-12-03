@@ -34,11 +34,16 @@ EOF
 chmod +x "$tmp/bin/jj"
 export PATH="$tmp/bin:$PATH" XDG_CACHE_HOME="$tmp/cache" FAKE_JJ_LOG="$tmp/jj.log"
 
-# Runs the module in the test repo with $1 as bash; prints its output and sets $took (seconds).
+# Milliseconds since the epoch (date +%N is GNU only; perl is on both runners).
+now_ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'; }
+# Starship gives up on a module after 500 ms (command_timeout); the prompt must stay well under.
+limit=450
+# Runs the module in the test repo with $1 as bash; sets $out and $took (milliseconds).
 prompt() {
-  local start=$SECONDS
+  local start
+  start=$(now_ms)
   out=$(cd "$tmp/repo" && "$1" --noprofile --norc <"$tmp/command.sh")
-  took=$((SECONDS - start))
+  took=$(($(now_ms) - start))
 }
 # Waits for a background run to finish (its lock goes away).
 settle() { local n=0; while ls "$XDG_CACHE_HOME"/dotfiles/starship-jj/*.lock >/dev/null 2>&1; do
@@ -53,13 +58,13 @@ for sh in "${shells[@]}"; do
   export FAKE_JJ_DELAY=0 FAKE_JJ_CHANGE=aaaa
   prompt "$sh"
   [[ $out == 'aaaa on main' ]] || fail "fast jj: prompt showed '$out', want 'aaaa on main'"
-  echo '  ✓ fast jj: the prompt shows the current change'
+  echo "  ✓ fast jj: the prompt shows the current change (${took} ms)"
 
   export FAKE_JJ_DELAY=3 FAKE_JJ_CHANGE=bbbb
   prompt "$sh"
-  ((took < 2)) || fail "slow jj: the prompt waited ${took}s"
+  ((took < limit)) || fail "slow jj: the prompt took ${took} ms"
   [[ $out == 'aaaa on main' ]] || fail "slow jj: prompt showed '$out', want the last run's 'aaaa on main'"
-  echo '  ✓ slow jj: the prompt does not wait and shows the last result'
+  echo "  ✓ slow jj: the prompt does not wait (${took} ms) and shows the last result"
 
   calls=$(wc -l <"$FAKE_JJ_LOG")
   prompt "$sh"
@@ -78,16 +83,19 @@ if command -v starship >/dev/null; then
   echo "Through $(starship --version | head -n 1):"
   rm -rf "$XDG_CACHE_HOME"
   export STARSHIP_CONFIG="$toml" STARSHIP_CACHE="$tmp/starship-cache" FAKE_JJ_DELAY=0 FAKE_JJ_CHANGE=cccc
+  # Shows what Starship logged when a check fails.
+  starship_fail() { cat "$tmp/starship.err" >&2; fail "$@"; }
   rendered=$(cd "$tmp/repo" && starship module custom.jj 2>"$tmp/starship.err")
-  [[ $rendered == *'cccc on main'* ]] || fail "Starship showed '$rendered', want 'cccc on main'"
+  [[ $rendered == *'cccc on main'* ]] || starship_fail "Starship showed '$rendered', want 'cccc on main'"
   echo '  ✓ fast jj: Starship shows the current change'
   export FAKE_JJ_DELAY=3 FAKE_JJ_CHANGE=dddd
-  start=$SECONDS
+  start=$(now_ms)
   rendered=$(cd "$tmp/repo" && starship module custom.jj 2>>"$tmp/starship.err")
-  ((SECONDS - start < 2)) || fail 'slow jj: Starship waited on jj'
-  [[ $rendered == *'cccc on main'* ]] || fail "slow jj: Starship showed '$rendered', want 'cccc on main'"
-  if grep -i 'timed out' "$tmp/starship.err"; then fail 'Starship timed out running the module'; fi
-  echo '  ✓ slow jj: Starship does not wait or time out, and shows the last result'
+  took=$(($(now_ms) - start))
+  if grep -i 'timed out' "$tmp/starship.err" >/dev/null; then starship_fail "Starship timed out running the module (${took} ms)"; fi
+  [[ $rendered == *'cccc on main'* ]] || starship_fail "slow jj: Starship showed '$rendered' after ${took} ms, want 'cccc on main'"
+  ((took < limit)) || starship_fail "slow jj: Starship took ${took} ms"
+  echo "  ✓ slow jj: Starship does not wait (${took} ms) or time out, and shows the last result"
   settle
 fi
 rm -rf "$tmp"
