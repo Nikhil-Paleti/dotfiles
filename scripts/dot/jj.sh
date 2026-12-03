@@ -245,6 +245,14 @@ dot_jj_trim() {
   if ((tags)); then
     jj_trim_tags "$remote" "$tmp" "$jjcfg" "$gitcfg" "$backup" || return 1
   fi
+  # Fetches leave each ref git and jj write as its own file, and reading tens of thousands
+  # of those is slow. Packing them into .git/packed-refs changes no ref; git and jj read
+  # both forms the same.
+  if git pack-refs --all; then
+    echo "✓ Packed git's refs into one file"
+  else
+    echo "Packing git's refs failed; nothing depends on it, so the rest stands." >&2
+  fi
   echo
   if ((jj)); then
     echo "Your branches: jj git fetch --tracked. F in rift fetches $trunk and them in one go."

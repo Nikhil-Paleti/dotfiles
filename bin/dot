@@ -122,6 +122,7 @@ keeps every branch. Works in a jj repo or a plain git checkout.
   - says how many copies it will delete and asks y/N
   - sets origin's fetch refspec to trunk alone, so git fetch and jj git fetch don't
     bring the rest back; jj git fetch --tracked (or F in rift) fetches your branches too
+  - packs git's refs into .git/packed-refs, which changes no ref but reads faster
 Any other branch: W in rift lists every name on the server and f fetches one, or
 jj git fetch -b NAME. Run it again whenever copies pile up.
 

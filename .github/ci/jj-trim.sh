@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI checks for dot jj trim, against a local "server" (a bare repo) whose default branch is
 # develop, with 200 other branches. In a jj repo: n changes nothing; y keeps trunk and your
-# bookmarks and deletes the rest; git fetch and jj git fetch don't bring them back; fetching
+# bookmarks and deletes the rest, then packs refs; git fetch and jj git fetch don't bring them back; fetching
 # and pushing your branches still work, a new one included; a branch fetched by name is
 # dropped by the next trim; a rerun with nothing to do says so. In a plain git repo whose
 # server calls trunk main: trunk is main. Tags, against a server with tags (one only on a
@@ -59,8 +59,10 @@ git -C "$work" remote set-head origin -d # so trim has to ask the server
 before=$(remote_refs "$work")
 [[ $(wc -w <<<"$before") -eq 203 ]] || fail "test setup: want 203 copies, have $(wc -w <<<"$before")"
 
+packed=$(cat "$work/.git/packed-refs" 2>/dev/null || true)
 if (cd "$work" && echo n | "$dot" jj trim); then fail 'went ahead on n'; fi
 [[ "$(remote_refs "$work")" == "HEAD $before" ]] || fail 'n deleted copies'
+[[ "$(cat "$work/.git/packed-refs" 2>/dev/null || true)" == "$packed" ]] || fail 'n packed refs'
 [[ "$(git -C "$work" config --get-all remote.origin.fetch)" == '+refs/heads/*:refs/remotes/origin/*' ]] ||
   fail 'n changed the fetch refspec'
 echo '✓ n changes nothing'
@@ -74,6 +76,10 @@ names=$(bookmarks "$work")
 [[ "$names" == 'develop develop@origin mine mine@origin+ wip ' ]] ||
   fail "jj bookmarks after trim: $names"
 echo '✓ y keeps develop, mine (tracked, still in sync) and wip; deletes the other 201 copies'
+# Symbolic refs like origin/HEAD always stay as files.
+loose=$(find "$work/.git/refs" -type f -exec grep -L '^ref: ' {} +)
+[[ -z "$loose" ]] || fail "refs left unpacked: $loose"
+echo '✓ y packs the refs into .git/packed-refs'
 
 push_other develop
 push_other feat-1
