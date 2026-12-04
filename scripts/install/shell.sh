@@ -1,7 +1,8 @@
-# Shell extras: Atuin (history), Starship (prompt), zoxide (z and zi), suggestions plus syntax
-# highlighting for zsh (zsh plugins; bash keeps its own readline), and the repo's Atuin and
-# Starship configs. They load in new shells from config/shell/init.bash or init.zsh, each only if
-# it is installed; the startup files only source that (scripts/install/startup.sh).
+# Shell extras: zsh itself (apt on Linux; macOS has it), Atuin (history), Starship (prompt),
+# zoxide (z and zi), suggestions plus syntax highlighting for zsh (zsh plugins; bash keeps its own
+# readline), and the repo's Atuin and Starship configs. zsh is set up whatever your login shell
+# is; dot never changes that. They load in new shells from config/shell/init.zsh or init.bash,
+# each only if it is installed; the startup files only source that (scripts/install/startup.sh).
 # shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 install_group 'Shell tools'
 
@@ -23,14 +24,7 @@ if pkg_wants atuin; then
 fi
 
 # zsh only: suggestions and syntax highlighting, [zsh plugins] in packages.txt.
-shell_zsh_plugins=false
-if pkg_wants zsh-autosuggestions || pkg_wants zsh-syntax-highlighting; then shell_zsh_plugins=true; fi
-if [[ "$shell_zsh_plugins" != true ]]; then
-  : # not part of this run
-elif [[ "$login_shell" != zsh ]]; then
-  step 'zsh plugins'
-  skip "shell is $login_shell"
-else
+if pkg_wants zsh-autosuggestions || pkg_wants zsh-syntax-highlighting; then
   install_group 'zsh plugins'
   # compinit asks "Ignore insecure directories?" in every new shell when other users can write
   # to a completion folder, and Homebrew's share folder often allows that.
