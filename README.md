@@ -180,8 +180,9 @@ Your login shell changes only if you say yes when `dot install` asks.
 The shell setup lives in [config/shell](config/shell): `init.zsh` and
 `init.bash`, plus `profile.sh` for Homebrew in login shells. Edit it there.
 `dot` adds one line to `~/.zshrc`, and to `~/.bashrc` when bash is your login
-shell, and one to each login profile, that sources it. Nothing else in those
-files is touched. Each tool loads only if it's installed.
+shell, and one to each login profile, that sources it. `~/.zshenv` gets one
+too, for `env.zsh`. Nothing else in those files is touched. Each tool loads
+only if it's installed.
 
 Lines an older `dot` wrote into those files are taken out on the next
 `dot install`, and the file is backed up to
