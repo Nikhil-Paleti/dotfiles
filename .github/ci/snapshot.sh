@@ -5,7 +5,7 @@ set -euo pipefail
 dest="$1"
 mkdir -p "$dest"
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
-for file in .bashrc .profile .bash_profile .bash_login .zshrc .zprofile; do
+for file in .bashrc .profile .bash_profile .bash_login .zshrc .zprofile .zshenv; do
   [[ ! -f "$HOME/$file" ]] || cp "$HOME/$file" "$dest/${file#.}"
 done
 cp "${ATUIN_CONFIG_DIR:-$HOME/.atuin}/config.toml" "$dest/atuin.toml"

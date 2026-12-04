@@ -1,5 +1,6 @@
-# Shell startup files. dot's only change to ~/.bashrc or ~/.zshrc, and to the login profile, is
-# one line that sources a file in config/shell (init.bash, init.zsh, profile.sh), under the
+# Shell startup files. dot's only change to ~/.bashrc or ~/.zshrc, to the login profile, and to
+# ~/.zshenv, is one line that sources a file in config/shell (init.bash, init.zsh, profile.sh,
+# env.zsh), under the
 # comment in startup_marker. Your own lines there are never changed.
 #
 # Older versions of dot wrote their lines straight into those files. startup_apply takes out
@@ -42,18 +43,22 @@ startup_old_lines=(
 # eval "$(/path/bin/brew shellenv)", matches neither, so one you added yourself stays.
 startup_old_brew='^eval "\$\("[^"]*/bin/brew" shellenv\)"$|^eval "\$\([^" ]*/bin/brew shellenv (bash|zsh)\)"$'
 
-# startup_files SHELL: that shell's rc file and login profile (as bash and zsh pick them). dot
-# sets up each shell in dot_shells (scripts/platform.sh).
+# startup_files SHELL: that shell's rc file and login profile (as bash and zsh pick them), and
+# startup_pairs, every FILE:TARGET dot writes for it (FILE sources config/shell/TARGET); zsh also
+# gets ~/.zshenv (env.zsh). dot sets up each shell in dot_shells (scripts/platform.sh).
 startup_files() {
   if [[ "$1" == zsh ]]; then
     startup_rc="${ZDOTDIR:-$HOME}/.zshrc" startup_rc_target=init.zsh
     startup_profile="${ZDOTDIR:-$HOME}/.zprofile"
+    startup_pairs=("${ZDOTDIR:-$HOME}/.zshenv:env.zsh")
   else
     startup_rc="$HOME/.bashrc" startup_rc_target=init.bash
     startup_profile="$HOME/.profile"
     [[ ! -f "$HOME/.bash_login" ]] || startup_profile="$HOME/.bash_login"
     [[ ! -f "$HOME/.bash_profile" ]] || startup_profile="$HOME/.bash_profile"
+    startup_pairs=()
   fi
+  startup_pairs+=("$startup_rc:$startup_rc_target" "$startup_profile:profile.sh")
 }
 
 # The line that sources config/shell/FILE from this checkout, with $HOME kept as $HOME.

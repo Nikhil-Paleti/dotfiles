@@ -102,7 +102,7 @@ dot_doctor() {
   for shell in "${dot_shells[@]}"; do
     startup_files "$shell"
     rcs+=("$(short_path "$startup_rc")")
-    for file in "$startup_rc:$startup_rc_target" "$startup_profile:profile.sh"; do
+    for file in "${startup_pairs[@]}"; do
       target=${file##*:} file=${file%:*}
       grep -Fqx -- "$(startup_line "$target")" "$file" 2>/dev/null || gaps+=("the line in $(short_path "$file")")
     done
