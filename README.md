@@ -127,7 +127,7 @@ If a change breaks something, revert it on main and run `dot install` again.
 
 The list is [packages.txt](packages.txt). A tool already installed another
 way is reused, not upgraded. zsh comes from apt on Linux; macOS has it.
-Your default shell stays as it is.
+Your login shell changes only if you say yes when `dot install` asks.
 
 ## Neovim
 
@@ -167,8 +167,9 @@ Your default shell stays as it is.
   or Codex run are kept apart; `atuin search --author '$all-agent'` shows
   them.
 - **zsh:** set up on every machine, Mac and Linux, whatever your login shell
-  is. To make it your login shell: `chsh -s "$(command -v zsh)"`, then open a
-  new terminal.
+  is. When it isn't your login shell yet, `dot install` asks once (y/N) to
+  switch it with `chsh`, which may ask for your password. A no is remembered
+  on that machine; `chsh -s "$(command -v zsh)"` switches any time.
 - **Suggestions:** zsh-autosuggestions and zsh-syntax-highlighting on zsh.
   bash uses its own line editor, so typing stays fast.
 - **Folders:** [zoxide][zoxide] adds `z` and `zi`. `cd` is unchanged.

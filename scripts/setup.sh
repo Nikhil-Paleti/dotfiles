@@ -5,7 +5,8 @@
 # Usage: dot install [tool...] [--verbose]
 #   tool...         only these tools and the tools they need (needs: in packages.txt)
 #   -v, --verbose   show every command's output (or DOTFILES_VERBOSE=1)
-# Run as a normal user; system setup may request sudo. Your default shell is unchanged.
+# Run as a normal user; system setup may request sudo. On a terminal it offers, y/N, to make zsh
+# your login shell (chsh); nothing else changes it.
 # install.sh only links the dot command; this file does the rest.
 set -euo pipefail
 DOTFILES_ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -66,6 +67,7 @@ done
 source "$DOTFILES_ROOT/scripts/install/shell.sh"
 source "$DOTFILES_ROOT/scripts/install/dot.sh"
 source "$DOTFILES_ROOT/scripts/install/startup.sh"
+! pkg_wants zsh || source "$DOTFILES_ROOT/scripts/install/login-shell.sh"
 # The keyboard layer isn't a tool in packages.txt, so only the full run sets it up.
 [[ "$pkg_all" != true ]] || source "$DOTFILES_ROOT/scripts/install/keyboard.sh"
 ! pkg_wants neovim || source "$DOTFILES_ROOT/scripts/install/lazyvim.sh"
