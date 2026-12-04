@@ -12,7 +12,7 @@
 set -euo pipefail
 repo="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 fixtures="$repo/.github/ci/startup-fixtures"
-files=(.bashrc .profile .bash_profile .bash_login .zshrc .zprofile)
+files=(.bashrc .profile .bash_profile .bash_login .zshrc .zprofile .zshenv)
 ci_fail() { echo "$@" >&2; exit 1; }
 
 # A fake home with the repo at ~/dotfiles, and dot's startup code loaded for SHELL_NAME.
@@ -84,7 +84,7 @@ case "${1:-}" in
     written=()
     for shell in "${shells[@]}"; do
       startup_files "$shell"
-      written+=("$startup_rc:$startup_rc_target" "$startup_profile:profile.sh")
+      written+=("${startup_pairs[@]}")
     done
     for file in "${files[@]}"; do
       before="$2/$file" after="$HOME/$file"
