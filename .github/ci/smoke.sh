@@ -235,8 +235,14 @@ done
 # Homebrew's completions (gh's, here) load in a zsh that isn't a login shell, started from a shell
 # that already has Homebrew on PATH. On Ubuntu that also needs the system's compinit skipped.
 # shellcheck disable=SC2016 # expands in zsh
-comps=$(zsh -ic 'print -r -- "gh-completion=${+_comps[gh]}"' </dev/null 2>/dev/null || true)
-grep -qx 'gh-completion=1' <<<"$comps" || { printf '%s\n' "$comps"; echo "gh's completion is not loaded in a new zsh." >&2; exit 1; }
+comps=$(zsh -ic 'print -r -- "gh-completion=${+_comps[gh]}"' </dev/null 2>&1 || true)
+grep -qx 'gh-completion=1' <<<"$comps" || {
+  printf '%s\n' "$comps"
+  echo '--- compaudit (directories zsh calls insecure)'
+  zsh -ic 'print -rl -- $fpath; compaudit' </dev/null 2>&1 || true
+  echo "gh's completion is not loaded in a new zsh." >&2
+  exit 1
+}
 echo '--- Versions'
 # The dot install runs left lines in the install history, and dot version shows it.
 installs="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/installs.log"
