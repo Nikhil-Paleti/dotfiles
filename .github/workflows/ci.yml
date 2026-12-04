@@ -66,6 +66,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: The runner's zsh folders are root's, as on a fresh Ubuntu
+        # On the Ubuntu runner image, /usr/share/zsh and vendor-completions fail zsh's owner and
+        # permission check, so compinit calls them insecure (it asks, or gives up without a terminal).
+        # A real Ubuntu machine has them root-owned and not group- or world-writable.
+        if: runner.os == 'Linux'
+        run: |
+          for d in /usr/share/zsh /usr/share/zsh/vendor-completions; do
+            [[ -d $d ]] || continue
+            ls -ld "$d"
+            sudo chown root:root "$d" && sudo chmod go-w "$d"
+          done
+
       - name: Old startup lines migrate out, own lines stay
         run: bash .github/ci/startup.sh migrate
 
