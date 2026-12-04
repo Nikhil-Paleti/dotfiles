@@ -111,13 +111,19 @@ case "${1:-}" in
     # first start may build caches; the second must print only what it was asked.
     # macOS script echoes the end of input as ^D and two backspaces; those are dropped.
     sh=$(command -v "${2:-${SHELL##*/}}") || ci_fail "${2:-$SHELL} is not installed."
+    # A shell that stops to ask something (compinit about insecure folders, say) would wait
+    # forever, so each start gets 60 seconds.
     start() {
-      if [[ "$(uname -s)" == Darwin ]]; then script -q /dev/null "$sh" -ic 'echo started' </dev/null
-      else script -qec "$sh -ic 'echo started'" /dev/null </dev/null; fi
+      if [[ "$(uname -s)" == Darwin ]]; then
+        perl -e 'alarm 60; exec @ARGV' script -q /dev/null "$sh" -ic 'echo started' </dev/null
+      else timeout -s KILL 60 script -qec "$sh -ic 'echo started'" /dev/null </dev/null; fi
     }
     start >/dev/null 2>&1 || true
-    out=$(start 2>&1 | tr -d '\r\b' | sed -e 's/\^D//g' -e $'s/\x1b\\[[0-9;?]*[a-zA-Z]//g' | grep -v '^[[:space:]]*$' || true)
+    status=0
+    raw=$(start 2>&1) || status=$?
+    out=$(tr -d '\r\b' <<<"$raw" | sed -e 's/\^D//g' -e $'s/\x1b\\[[0-9;?]*[a-zA-Z]//g' | grep -v '^[[:space:]]*$' || true)
     printf '%s\n' "$out"
+    [[ $status -lt 124 ]] || ci_fail "A new ${sh##*/} shell didn't finish starting in 60 seconds; it may be waiting for input (above)."
     [[ "$(grep -vx 'exit' <<<"$out")" == started ]] || ci_fail "A new ${sh##*/} shell printed more than it was asked to."
     echo "A new ${sh##*/} shell starts cleanly."
     ;;
