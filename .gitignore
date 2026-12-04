@@ -1,2 +1,5 @@
 # scout and rift checkouts, managed by scripts/install/scout.sh and scripts/install/rift.sh.
 /modules/
+
+# Python caches from the CI checks.
+__pycache__/

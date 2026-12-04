@@ -97,7 +97,11 @@ class Term:
 
     def close(self):
         os.kill(self.pid, signal.SIGKILL)
+        # On macOS a process that exits waits until its terminal output is read; closing our end
+        # of the terminal ends that wait, so waitpid returns.
+        os.close(self.fd)
         os.waitpid(self.pid, 0)
+        signal.alarm(0)
 
 
 def type_and_time(t, text):
