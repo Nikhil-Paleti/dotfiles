@@ -15,6 +15,7 @@ import termios
 import time
 
 ROWS, COLS = 40, 120
+WATCHDOG_S = 200
 
 
 def fail(msg):
@@ -31,6 +32,14 @@ class Term:
             os.execvp(argv[0], argv)
         self.pid, self.fd = pid, fd
         self.out = b""  # everything read since the last clear()
+        # A shell that stops to wait for input would hang the check until CI's step timeout,
+        # with nothing printed. Fail sooner, with what it drew last.
+        signal.signal(signal.SIGALRM, self._timed_out)
+        signal.alarm(WATCHDOG_S)
+
+    def _timed_out(self, *_):
+        tail = self.out[-2000:].decode("utf-8", "replace")
+        fail(f"the check took over {WATCHDOG_S}s; the shell may be waiting for input. Last output:\n{tail}")
 
     def answer_queries(self, chunk):
         # Answer what a terminal would, so full-screen and inline programs don't wait on us.
