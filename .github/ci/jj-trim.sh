@@ -148,6 +148,11 @@ tag_state() {
     git for-each-ref --format='%(refname) %(objectname)' refs/tags | tr '\n' ' ')
 }
 released() { (cd "$1" && jj log --no-graph -r 'description(substring:"release only")' -T '"seen"'); }
+# jj git push --dry-run with nothing to push: jj up to 0.47 says "Nothing changed."; 0.48 lists no
+# "Changes to push" and only says "Dry-run requested, not pushing." (an error says neither).
+pushes_nothing() {
+  grep -qE 'Nothing changed|Dry-run requested' <<<"$1" && ! grep -qiE 'changes to push|delete' <<<"$1"
+}
 git clone -q "$tmp/server-tags.git" "$tmp/tags"
 t="$tmp/tags"
 (cd "$t" && "$dot" jj init </dev/null && jj git fetch) >/dev/null 2>&1
@@ -170,7 +175,7 @@ names=$(cd "$t" && jj tag list --all-remotes -T 'name ++ if(remote, "@" ++ remot
 [[ "$names" == 'light@origin mine mine@git+ rel-1@origin v1@origin ' ]] || fail "jj tags after trim: $names"
 [[ -z "$(released "$t")" ]] || fail 'the release-only commit still shows'
 push=$(cd "$t" && jj git push --deleted --dry-run 2>&1)
-grep -q 'Nothing changed' <<<"$push" || fail "a push would delete tags on the server: $push"
+pushes_nothing "$push" || fail "a push would delete tags on the server: $push"
 backup=$(sed -n "s/.*(backup: \(.*\.refs\))$/\1/p" <<<"$out")
 [[ -f "$backup" && $(wc -l < "$backup") -eq 3 ]] || fail "backup: $backup"
 [[ "$(git -C "$tmp/server-tags.git" tag | tr '\n' ' ')" == 'light rel-1 v1 ' ]] || fail 'the server lost tags'
@@ -199,7 +204,7 @@ grep -q 'delete' <<<"$push" || fail "test setup: tags deleted by hand should be 
 out=$(cd "$tmp/byhand" && echo y | "$dot" jj trim)
 grep -q "jj stops tracking 4 of origin's tags" <<<"$out" || fail "by hand: $out"
 push=$(cd "$tmp/byhand" && jj git push --deleted --dry-run 2>&1)
-grep -q 'Nothing changed' <<<"$push" || fail "by hand: a push would still delete tags: $push"
+pushes_nothing "$push" || fail "by hand: a push would still delete tags: $push"
 echo '✓ tags deleted by hand: trim stops jj tracking them, so no push deletes them on the server'
 
 echo '--- Tags in a fresh git clone that jj has never fetched into'
@@ -227,7 +232,7 @@ grep -q "copies of 3 of origin's tags (checked against origin just now)" <<<"$ou
 [[ "$(cd "$f" && jj config get remotes.origin.fetch-tags)" == '~*' ]] || fail 'jj fetch-tags not set'
 [[ "$(git -C "$f" config --get remote.origin.tagOpt)" == '--no-tags' ]] || fail 'git tagOpt not set'
 push=$(cd "$f" && jj git push --deleted --dry-run 2>&1)
-grep -q 'Nothing changed' <<<"$push" || fail "a push would delete tags on the server: $push"
+pushes_nothing "$push" || fail "a push would delete tags on the server: $push"
 [[ "$(git -C "$tmp/server-tags.git" tag | tr '\n' ' ')" == 'light rel-1 v1 v2 ' ]] || fail 'the server lost tags'
 echo '✓ y deletes the 3 copies that match the server; keeps light (another commit) and mine'
 echo "✓ the server's files are byte-identical, and jj git push --deleted has nothing to delete"
