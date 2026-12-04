@@ -139,6 +139,11 @@ jobs:
         timeout-minutes: 5
         run: python3 .github/ci/bash-line-editor.py
 
+      - name: zsh types fast, with async suggestions from Atuin, highlighting, Starship and zoxide
+        # Every job: dot sets up zsh whatever the login shell is.
+        timeout-minutes: 5
+        run: python3 .github/ci/zsh-line-editor.py
+
       - name: Starship jj module never waits on jj
         run: bash .github/ci/starship-jj.sh
 
