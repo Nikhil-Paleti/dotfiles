@@ -10,7 +10,7 @@
 # source line goes where the first old line was, so it loads at the same point as before, or at
 # the end. A file it changes is backed up first, to ~/.local/state/dotfiles/backups.
 # shellcheck disable=SC2016 # the lines below are written literally; they expand in the shell
-# shellcheck disable=SC2034,SC2154 # login_shell comes from scripts/platform.sh; the startup_*
+# shellcheck disable=SC2034,SC2154 # dot_shells comes from scripts/platform.sh; the startup_*
 # globals are read by scripts/install/startup.sh and dot doctor
 startup_marker='# Shell setup from the dotfiles repo (added by dot install)'
 startup_old_markers=(
@@ -42,9 +42,10 @@ startup_old_lines=(
 # eval "$(/path/bin/brew shellenv)", matches neither, so one you added yourself stays.
 startup_old_brew='^eval "\$\("[^"]*/bin/brew" shellenv\)"$|^eval "\$\([^" ]*/bin/brew shellenv (bash|zsh)\)"$'
 
-# The files for this shell: rc file and login profile (as bash and zsh pick them).
+# startup_files SHELL: that shell's rc file and login profile (as bash and zsh pick them). dot
+# sets up each shell in dot_shells (scripts/platform.sh).
 startup_files() {
-  if [[ "$login_shell" == zsh ]]; then
+  if [[ "$1" == zsh ]]; then
     startup_rc="${ZDOTDIR:-$HOME}/.zshrc" startup_rc_target=init.zsh
     startup_profile="${ZDOTDIR:-$HOME}/.zprofile"
   else

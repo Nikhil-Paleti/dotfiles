@@ -4,7 +4,8 @@
 #   pkg_load            read packages.txt into the pkg_* arrays below (dies on a bad line)
 #   pkg_find NAME       set pkg_i to NAME's index; fails if NAME is not listed
 #   pkg_route I         how tool I installs on this system (brew:jq, rustup, -, ...)
-#   pkg_here I          tool I is installed on this system (has a route, and the right shell)
+#   pkg_here I          tool I is installed on this system (has a route, and is for a shell dot
+#                       sets up here: see shell_here in scripts/platform.sh)
 #   pkg_managed I       tool I is installed by its route (by Homebrew for brew:..., and so on)
 #   pkg_version I       its installed version, from its package manager
 #   pkg_install I       install tool I with its route
@@ -124,9 +125,7 @@ pkg_selected() {
 }
 
 pkg_route() { if [[ "$os" == Darwin ]]; then printf '%s' "${pkg_mac[$1]}"; else printf '%s' "${pkg_linux[$1]}"; fi; }
-pkg_here() {
-  [[ "$(pkg_route "$1")" != - ]] && [[ "${pkg_shell[$1]}" == any || "${pkg_shell[$1]}" == "$login_shell" ]]
-}
+pkg_here() { [[ "$(pkg_route "$1")" != - ]] && shell_here "${pkg_shell[$1]}"; }
 
 # What each package manager has installed, read once per run (pkg_forget rereads it).
 pkg_cache_ready=false
@@ -177,6 +176,8 @@ pkg_install() {
     apt:*)
       have sudo || die "sudo is required to install $name with apt."
       note "Installing $name with apt; sudo may ask for your password."
+      # A fresh system may have no package lists yet.
+      apt-cache show "$name" >/dev/null 2>&1 || run sudo apt-get update
       run sudo apt-get install -y "$name" ;;
     cargo:*)
       have cargo || die "cargo is required to install $name; run dot install to install Rust first."

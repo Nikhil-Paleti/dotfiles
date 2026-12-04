@@ -120,13 +120,14 @@ If a change breaks something, revert it on main and run `dot install` again.
 | Editor     | Neovim (LazyVim), tree-sitter CLI                      |
 | Search     | ripgrep, fd, fzf, [scout][scout]                       |
 | Git        | [rift][rift] (diffs, status, history; git and jj)      |
-| Shell      | Atuin, Starship, zoxide                                |
-| zsh only   | zsh-autosuggestions, zsh-syntax-highlighting           |
+| Shell      | zsh, Atuin, Starship, zoxide                           |
+| zsh        | zsh-autosuggestions, zsh-syntax-highlighting           |
 | Languages  | Python, uv, Node.js, npm, Rust via [rustup][rustup]    |
 | Formatters | StyLua, shfmt, ShellCheck, Ruff                        |
 
 The list is [packages.txt](packages.txt). A tool already installed another
-way is reused, not upgraded. Your default shell stays as it is.
+way is reused, not upgraded. zsh comes from apt on Linux; macOS has it.
+Your default shell stays as it is.
 
 ## Neovim
 
@@ -165,6 +166,9 @@ way is reused, not upgraded. Your default shell stays as it is.
 - **History:** [Atuin][atuin], local only, no sync. Commands that Claude Code
   or Codex run are kept apart; `atuin search --author '$all-agent'` shows
   them.
+- **zsh:** set up on every machine, Mac and Linux, whatever your login shell
+  is. To make it your login shell: `chsh -s "$(command -v zsh)"`, then open a
+  new terminal.
 - **Suggestions:** zsh-autosuggestions and zsh-syntax-highlighting on zsh.
   bash uses its own line editor, so typing stays fast.
 - **Folders:** [zoxide][zoxide] adds `z` and `zi`. `cd` is unchanged.
@@ -172,11 +176,11 @@ way is reused, not upgraded. Your default shell stays as it is.
   repos.
 - **Editor:** `jj`, `git` and `gh` open Neovim.
 
-The shell setup lives in [config/shell](config/shell): `init.bash` or
-`init.zsh`, plus `profile.sh` for Homebrew in login shells. Edit it there.
-`dot` adds one line to `~/.bashrc` or `~/.zshrc`, and one to the login
-profile, that sources it. Nothing else in those files is touched. Each tool
-loads only if it's installed.
+The shell setup lives in [config/shell](config/shell): `init.zsh` and
+`init.bash`, plus `profile.sh` for Homebrew in login shells. Edit it there.
+`dot` adds one line to `~/.zshrc`, and to `~/.bashrc` when bash is your login
+shell, and one to each login profile, that sources it. Nothing else in those
+files is touched. Each tool loads only if it's installed.
 
 Lines an older `dot` wrote into those files are taken out on the next
 `dot install`, and the file is backed up to

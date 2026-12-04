@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI smoke checks after install.sh and dot install: the key tools run, the repo configs landed, scout searches
-# from the shell and through its Neovim plugin, and a new interactive shell (bash or zsh, from
-# SHELL) finds the tools on PATH.
+# from the shell and through its Neovim plugin, and new interactive shells (the login shell from
+# SHELL, and zsh) find the tools on PATH.
 set -euo pipefail
 repo="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -215,18 +215,23 @@ LUA
   { echo 'Opening a Rust file in Neovim did not start rust-analyzer.' >&2; exit 1; }
 rm -rf "$rust_tmp"
 
-echo "--- New ${SHELL##*/} shell"
-# stdin is not a terminal here, so a shell may print warnings;
-# only the PATH lookups below decide the result.
-# shellcheck disable=SC2016 # $tool expands in the new shell
-found=$("$SHELL" -ic 'for tool in nvim atuin starship zoxide scout rift dot; do command -v "$tool"; done
-  type z zi >/dev/null 2>&1 && echo zoxide-commands' </dev/null 2>/dev/null || true)
-printf '%s\n' "$found"
-for tool in nvim atuin starship zoxide scout rift dot; do
-  grep -q "/$tool\$" <<<"$found" || { echo "$tool is not on PATH in a new ${SHELL##*/} shell." >&2; exit 1; }
+# The login shell, and zsh, which dot sets up whatever the login shell is.
+smoke_shells=("${SHELL##*/}")
+[[ "${SHELL##*/}" == zsh ]] || smoke_shells+=(zsh)
+for sh in "${smoke_shells[@]}"; do
+  echo "--- New $sh shell"
+  # stdin is not a terminal here, so a shell may print warnings;
+  # only the PATH lookups below decide the result.
+  # shellcheck disable=SC2016 # $tool expands in the new shell
+  found=$("$sh" -ic 'for tool in nvim atuin starship zoxide scout rift dot; do command -v "$tool"; done
+    type z zi >/dev/null 2>&1 && echo zoxide-commands' </dev/null 2>/dev/null || true)
+  printf '%s\n' "$found"
+  for tool in nvim atuin starship zoxide scout rift dot; do
+    grep -q "/$tool\$" <<<"$found" || { echo "$tool is not on PATH in a new $sh shell." >&2; exit 1; }
+  done
+  # zoxide's init line ran: z and zi exist. Plain cd is left as the builtin.
+  grep -qx zoxide-commands <<<"$found" || { echo "z and zi are not defined in a new $sh shell." >&2; exit 1; }
 done
-# zoxide's init line ran: z and zi exist. Plain cd is left as the builtin.
-grep -qx zoxide-commands <<<"$found" || { echo "z and zi are not defined in a new ${SHELL##*/} shell." >&2; exit 1; }
 echo '--- Versions'
 # The dot install runs left lines in the install history, and dot version shows it.
 installs="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/installs.log"
@@ -265,13 +270,13 @@ for cmd in list add remove install; do
   [[ "$(dot "$cmd" --help)" == "Usage: dot $cmd"* ]] || { echo "dot $cmd --help printed no usage." >&2; exit 1; }
 done
 [[ "$(dot update --help)" == 'Usage: dot install'* ]] || { echo 'dot update --help is not dot install.' >&2; exit 1; }
-# dot install of a tool that isn't listed, or isn't for this shell, stops before installing.
+# dot install of a tool that isn't listed stops before installing.
 if install_out=$(dot install no-such-tool-dotfiles-ci 2>&1); then echo 'dot install of an unlisted tool succeeded.' >&2; exit 1; fi
 [[ "$install_out" == *'not in packages.txt'* ]] || { printf '%s\n' "$install_out"; echo 'dot install of an unlisted tool gave no reason.' >&2; exit 1; }
-if [[ "${SHELL##*/}" == bash ]]; then
-  if install_out=$(dot install zsh-autosuggestions 2>&1); then echo 'dot install zsh-autosuggestions succeeded on bash.' >&2; exit 1; fi
-  [[ "$install_out" == *'for zsh only'* ]] || { printf '%s\n' "$install_out"; echo 'dot install zsh-autosuggestions on bash gave no reason.' >&2; exit 1; }
-fi
+# zsh and its plugins are set up whatever the login shell is.
+grep -qE '^  ✓ zsh ' <<<"$list_out" || { echo 'dot list does not show zsh as installed.' >&2; exit 1; }
+grep -qE '^  ✓ zsh-autosuggestions ' <<<"$list_out" ||
+  { echo "dot list does not show zsh-autosuggestions as installed with a ${SHELL##*/} login shell." >&2; exit 1; }
 export HOMEBREW_NO_AUTO_UPDATE=1
 cp "$repo/packages.txt" "$RUNNER_TEMP/packages.before"
 # A name Homebrew doesn't have fails and leaves packages.txt alone.
