@@ -2,8 +2,9 @@
 # in order. dot add and dot remove edit the [Added tools] group; dot list shows it all.
 #
 # Columns: tool, the command it puts on PATH (- for none), how it installs on macOS, how it
-# installs on Linux (WSL included). Then, optionally: bash or zsh for a tool only that shell
-# gets, and needs:a,b for the tools it relies on, which dot install <tool> installs with it.
+# installs on Linux (WSL included). Then, optionally: zsh for a tool only zsh uses (dot sets up
+# zsh everywhere), or bash for one only a bash login shell gets, and needs:a,b for the tools it
+# relies on, which dot install <tool> installs with it.
 # How it installs:
 #   brew:NAME   Homebrew formula       cask:NAME   Homebrew cask (macOS)
 #   apt:NAME    apt package (Linux)    cargo:NAME  crate, with cargo install
@@ -48,12 +49,13 @@ shellcheck                shellcheck    brew:shellcheck           brew:shellchec
 ruff                      ruff          brew:ruff                 brew:ruff
 
 [Shell tools]
+zsh                       zsh           brew:zsh                  apt:zsh
 atuin                     atuin         brew:atuin                brew:atuin
 starship                  starship      brew:starship             brew:starship
 zoxide                    zoxide        brew:zoxide               brew:zoxide
 
 [zsh plugins]
-zsh-autosuggestions       -             brew:zsh-autosuggestions  brew:zsh-autosuggestions  zsh
-zsh-syntax-highlighting   -             brew:zsh-syntax-highlighting brew:zsh-syntax-highlighting zsh
+zsh-autosuggestions       -             brew:zsh-autosuggestions  brew:zsh-autosuggestions  zsh  needs:zsh
+zsh-syntax-highlighting   -             brew:zsh-syntax-highlighting brew:zsh-syntax-highlighting zsh  needs:zsh
 
 [Added tools]

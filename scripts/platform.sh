@@ -1,5 +1,5 @@
 # Checks only: supported OS, architecture, shell and paths. Installs and writes nothing.
-# shellcheck disable=SC2034 # os, kernel_release, login_shell, shell_rc are read by later files
+# shellcheck disable=SC2034 # os, kernel_release, login_shell, shell_rc, dot_shells are read by later files
 [[ ${EUID:-$(id -u)} -ne 0 ]] || die 'Run without sudo as your normal user; only system setup steps request elevated privileges.'
 os=$(uname -s)
 case "$os" in
@@ -32,3 +32,14 @@ case "$login_shell" in
   bash) shell_rc="$HOME/.bashrc" ;;
   *) die "Shell setup supports bash and zsh, not $login_shell (from SHELL)." ;;
 esac
+# The shells dot sets up: zsh everywhere (installed if missing), and bash too when it is your
+# login shell. Your login shell itself is never changed.
+dot_shells=(zsh)
+[[ "$login_shell" != bash ]] || dot_shells+=(bash)
+# shell_here SHELL: a tool for SHELL (any, zsh or bash in packages.txt) belongs on this system.
+shell_here() {
+  local s
+  [[ "$1" != any ]] || return 0
+  for s in "${dot_shells[@]}"; do [[ "$s" != "$1" ]] || return 0; done
+  return 1
+}

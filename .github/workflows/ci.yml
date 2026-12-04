@@ -57,7 +57,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
-      # The installer picks bash or zsh startup files from SHELL.
+      # The installer sets up zsh, and bash's startup files too when SHELL is bash.
       SHELL: /bin/${{ matrix.shell }}
       # Homebrew's own switch for unattended installs (it also honors CI).
       NONINTERACTIVE: '1'
@@ -65,6 +65,18 @@ jobs:
       HOMEBREW_NO_ENV_HINTS: '1'
     steps:
       - uses: actions/checkout@v4
+
+      - name: The runner's zsh folders are root's, as on a fresh Ubuntu
+        # On the Ubuntu runner image, /usr/share/zsh and vendor-completions fail zsh's owner and
+        # permission check, so compinit calls them insecure (it asks, or gives up without a terminal).
+        # A real Ubuntu machine has them root-owned and not group- or world-writable.
+        if: runner.os == 'Linux'
+        run: |
+          for d in /usr/share/zsh /usr/share/zsh/vendor-completions; do
+            [[ -d $d ]] || continue
+            ls -ld "$d"
+            sudo chown root:root "$d" && sudo chmod go-w "$d"
+          done
 
       - name: Old startup lines migrate out, own lines stay
         run: bash .github/ci/startup.sh migrate
@@ -129,13 +141,24 @@ jobs:
         timeout-minutes: 20
         run: bash .github/ci/smoke.sh
 
-      - name: A new shell starts cleanly
-        run: bash .github/ci/startup.sh shell
+      - name: A new shell starts cleanly (the login shell, and zsh)
+        run: |
+          bash .github/ci/startup.sh shell
+          bash .github/ci/startup.sh shell zsh
 
       - name: bash types fast, with Atuin's Ctrl-R and up arrow, Starship and zoxide
         if: matrix.shell == 'bash'
         timeout-minutes: 5
-        run: python3 .github/ci/bash-line-editor.py
+        run: python3 -u .github/ci/bash-line-editor.py
+
+      - name: zsh types fast, with async suggestions from Atuin, highlighting, Starship and zoxide
+        # Every job: dot sets up zsh whatever the login shell is.
+        timeout-minutes: 5
+        run: python3 -u .github/ci/zsh-line-editor.py
+
+      - name: Login shell changes only on a yes
+        timeout-minutes: 20
+        run: python3 .github/ci/login-shell.py
 
       - name: Starship jj module never waits on jj
         run: bash .github/ci/starship-jj.sh

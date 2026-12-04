@@ -6,12 +6,13 @@
 #                          (its own code run on a file with lines of "mine" around them).
 #   startup.sh save DIR    copy the runner's rc and profile files before any install
 #   startup.sh check DIR   after the installs, those files differ from DIR only by dot's one
-#                          source line (and its comment and a blank line), nothing else
-#   startup.sh shell       a new interactive shell (bash or zsh, from SHELL) starts with no output
+#                          source line (and its comment and a blank line), nothing else; zsh's
+#                          files always gain it, bash's when bash is the login shell (SHELL)
+#   startup.sh shell [SH]  a new interactive shell (SH, or SHELL's) starts with no output
 set -euo pipefail
 repo="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 fixtures="$repo/.github/ci/startup-fixtures"
-files=(.bashrc .profile .bash_profile .bash_login .zshrc .zprofile)
+files=(.bashrc .profile .bash_profile .bash_login .zshrc .zprofile .zshenv)
 ci_fail() { echo "$@" >&2; exit 1; }
 
 # A fake home with the repo at ~/dotfiles, and dot's startup code loaded for SHELL_NAME.
@@ -20,11 +21,10 @@ fake_home() {
   unset ZDOTDIR
   DOTFILES_ROOT="$HOME/dotfiles"
   ln -s "$repo" "$DOTFILES_ROOT"
-  login_shell=$1
   source "$repo/scripts/lib/common.sh"
   _dotfiles_download_dir=$(mktemp -d)
   source "$repo/scripts/lib/startup.sh"
-  startup_files
+  startup_files "$1"
 }
 
 case "${1:-}" in
@@ -76,18 +76,26 @@ case "${1:-}" in
     ;;
   check)
     source "$repo/scripts/lib/common.sh"
-    DOTFILES_ROOT=$repo login_shell=${SHELL##*/}
+    DOTFILES_ROOT=$repo
     source "$repo/scripts/lib/startup.sh"
-    startup_files
+    # The files dot writes to, each with the config/shell file its line sources.
+    shells=(zsh)
+    [[ "${SHELL##*/}" != bash ]] || shells+=(bash)
+    written=()
+    for shell in "${shells[@]}"; do
+      startup_files "$shell"
+      written+=("${startup_pairs[@]}")
+    done
     for file in "${files[@]}"; do
       before="$2/$file" after="$HOME/$file"
       [[ -f "$before" ]] || before=/dev/null
       [[ -f "$after" ]] || { [[ "$before" == /dev/null ]] && continue; ci_fail "dot removed $(short_path "$HOME/$file")."; }
-      case "$HOME/$file" in
-        "$startup_rc") want=$(startup_line "$startup_rc_target") ;;
-        "$startup_profile") want=$(startup_line profile.sh) ;;
-        *) cmp "$before" "$after" || ci_fail "dot changed $(short_path "$HOME/$file"), which it should not touch."; continue ;;
-      esac
+      want=''
+      for pair in "${written[@]}"; do [[ "${pair%:*}" != "$HOME/$file" ]] || want=$(startup_line "${pair##*:}"); done
+      if [[ -z "$want" ]]; then
+        cmp "$before" "$after" || ci_fail "dot changed $(short_path "$HOME/$file"), which it should not touch."
+        continue
+      fi
       # Only added lines, and only these: a blank line, the comment, the source line.
       changes=$(diff "$before" "$after" | grep -E '^[<>]' || true)
       expected=$(printf '> %s\n' "$startup_marker" "$want")
@@ -102,15 +110,22 @@ case "${1:-}" in
     # A terminal for the shell, as a real one has: script(1) differs on macOS and Linux. The
     # first start may build caches; the second must print only what it was asked.
     # macOS script echoes the end of input as ^D and two backspaces; those are dropped.
+    sh=$(command -v "${2:-${SHELL##*/}}") || ci_fail "${2:-$SHELL} is not installed."
+    # A shell that stops to ask something (compinit about insecure folders, say) would wait
+    # forever, so each start gets 60 seconds.
     start() {
-      if [[ "$(uname -s)" == Darwin ]]; then script -q /dev/null "$SHELL" -ic 'echo started' </dev/null
-      else script -qec "$SHELL -ic 'echo started'" /dev/null </dev/null; fi
+      if [[ "$(uname -s)" == Darwin ]]; then
+        perl -e 'alarm 60; exec @ARGV' script -q /dev/null "$sh" -ic 'echo started' </dev/null
+      else timeout -s KILL 60 script -qec "$sh -ic 'echo started'" /dev/null </dev/null; fi
     }
     start >/dev/null 2>&1 || true
-    out=$(start 2>&1 | tr -d '\r\b' | sed -e 's/\^D//g' -e $'s/\x1b\\[[0-9;?]*[a-zA-Z]//g' | grep -v '^[[:space:]]*$' || true)
+    status=0
+    raw=$(start 2>&1) || status=$?
+    out=$(tr -d '\r\b' <<<"$raw" | sed -e 's/\^D//g' -e $'s/\x1b\\[[0-9;?]*[a-zA-Z]//g' | grep -v '^[[:space:]]*$' || true)
     printf '%s\n' "$out"
-    [[ "$(grep -vx 'exit' <<<"$out")" == started ]] || ci_fail "A new ${SHELL##*/} shell printed more than it was asked to."
-    echo "A new ${SHELL##*/} shell starts cleanly."
+    [[ $status -lt 124 ]] || ci_fail "A new ${sh##*/} shell didn't finish starting in 60 seconds; it may be waiting for input (above)."
+    [[ "$(grep -vx 'exit' <<<"$out")" == started ]] || ci_fail "A new ${sh##*/} shell printed more than it was asked to."
+    echo "A new ${sh##*/} shell starts cleanly."
     ;;
-  *) ci_fail 'Usage: startup.sh migrate | save DIR | check DIR | shell' ;;
+  *) ci_fail 'Usage: startup.sh migrate | save DIR | check DIR | shell [SHELL]' ;;
 esac

@@ -98,16 +98,19 @@ dot_doctor() {
 
   step 'Shell startup'
   source "$DOTFILES_ROOT/scripts/lib/startup.sh"
-  startup_files
-  local gaps=() file target
-  for file in "$startup_rc:$startup_rc_target" "$startup_profile:profile.sh"; do
-    target=${file##*:} file=${file%:*}
-    grep -Fqx -- "$(startup_line "$target")" "$file" 2>/dev/null || gaps+=("the line in $(short_path "$file")")
+  local gaps=() file target shell rcs=()
+  for shell in "${dot_shells[@]}"; do
+    startup_files "$shell"
+    rcs+=("$(short_path "$startup_rc")")
+    for file in "${startup_pairs[@]}"; do
+      target=${file##*:} file=${file%:*}
+      grep -Fqx -- "$(startup_line "$target")" "$file" 2>/dev/null || gaps+=("the line in $(short_path "$file")")
+    done
   done
   cmp -s "$DOTFILES_ROOT/config/atuin/config.toml" "${ATUIN_CONFIG_DIR:-$HOME/.atuin}/config.toml" || gaps+=('Atuin config')
   cmp -s "$DOTFILES_ROOT/config/starship/starship.toml" "${STARSHIP_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml}" ||
     gaps+=('Starship config')
-  if [[ ${#gaps[@]} -eq 0 ]]; then ok "$(short_path "$startup_rc") loads config/shell"
+  if [[ ${#gaps[@]} -eq 0 ]]; then ok "${rcs[*]} load config/shell"
   else doctor_fail "missing $(printf '%s, ' "${gaps[@]}" | sed 's/, $//')" 'Run dot install, then open a new terminal.'; fi
 
   step 'Keyboard layer'
