@@ -1,5 +1,21 @@
 # Starship prompt. Reference: https://starship.rs/config/
 
+# A fixed list, not Starship's default "$all": no language, toolchain or build-tool modules
+# (python, package, nodejs, rust, golang, java, buf, docker_context, terraform, ...) and no
+# cloud account or context (gcloud, aws, azure, openstack, kubernetes, nats). In a monorepo
+# with every language they showed one after another, gcloud showed the work account
+# everywhere, and each language costs a detection pass. This is the default order with
+# those taken out; custom.jj sits where "$all" put custom modules. To bring one back, add
+# its $name here.
+format = """\
+$username$hostname$localip$shlvl$singularity\
+$directory$vcsh$fossil_branch$fossil_metrics\
+$git_branch$git_commit$git_state$git_metrics$git_status$hg_branch$hg_state$pijul_channel\
+$guix_shell$nix_shell$conda$meson$spack$memory_usage\
+$direnv$env_var\
+${custom.jj}$sudo$cmd_duration$line_break\
+$jobs$battery$time$status$container$netns$os$shell$character"""
+
 # jj keeps git "detached", which the git branch module would show as `HEAD (abc1234)`.
 # Hide it there; the jj module below shows the change and nearest bookmark instead.
 [git_branch]
@@ -51,12 +67,4 @@ format = "[$symbol$output]($style) "
 
 # Noise in jj repos: git's detached commit hash repeats what the jj module shows.
 [git_commit]
-disabled = true
-
-# The project version from pyproject.toml/package.json isn't useful in the prompt.
-[package]
-disabled = true
-
-# Shows the python on PATH (Homebrew's), not the project's: Bazel brings its own Python.
-[python]
 disabled = true

@@ -3,7 +3,8 @@
 # answers like the real one, after a delay: fast jj shows the current change at once; slow jj
 # never holds up the prompt, which shows the last run's result instead; runs never overlap.
 # The module runs as Starship runs it (its bash, script on stdin), with /bin/bash too, since
-# that is bash 3.2 on the Mac. With Starship installed (dot install), also through Starship.
+# that is bash 3.2 on the Mac. With Starship installed (dot install), also through Starship, and
+# the whole prompt shows no language version or cloud account.
 set -euo pipefail
 repo="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 toml="$repo/config/starship/starship.toml"
@@ -96,6 +97,22 @@ if command -v starship >/dev/null; then
   [[ $rendered == *'cccc on main'* ]] || starship_fail "slow jj: Starship showed '$rendered' after ${took} ms, want 'cccc on main'"
   ((took < limit)) || starship_fail "slow jj: Starship took ${took} ms"
   echo "  ✓ slow jj: Starship does not wait (${took} ms) or time out, and shows the last result"
+  settle
+  # The whole prompt: the format lists custom.jj, and no language shows even with project
+  # files, nor a cloud account (a gcloud config and an AWS profile are set up here).
+  touch "$tmp/repo/package.json" "$tmp/repo/pyproject.toml" "$tmp/repo/Cargo.toml" "$tmp/repo/go.mod" "$tmp/repo/buf.yaml"
+  mkdir -p "$tmp/gcloud/configurations"
+  printf default >"$tmp/gcloud/active_config"
+  printf '[core]\naccount = ci@example.com\nproject = ci-project\n' >"$tmp/gcloud/configurations/config_default"
+  export CLOUDSDK_CONFIG="$tmp/gcloud" AWS_PROFILE=ci-profile AWS_REGION=us-west-2
+  export FAKE_JJ_DELAY=0 FAKE_JJ_CHANGE=eeee
+  rendered=$(cd "$tmp/repo" && starship prompt 2>>"$tmp/starship.err")
+  [[ $rendered == *'eeee on main'* ]] || starship_fail "the prompt has no jj change: '$rendered'"
+  for word in 'via ' 'with ' ci@example.com ci-profile; do
+    [[ $rendered != *"$word"* ]] || starship_fail "the prompt shows a language or cloud account ('$word'): '$rendered'"
+  done
+  unset CLOUDSDK_CONFIG AWS_PROFILE AWS_REGION
+  echo '  ✓ the prompt shows jj, and no language version or cloud account'
   settle
 fi
 rm -rf "$tmp"
