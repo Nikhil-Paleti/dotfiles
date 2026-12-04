@@ -156,6 +156,10 @@ jobs:
         timeout-minutes: 5
         run: python3 -u .github/ci/zsh-line-editor.py
 
+      - name: Login shell changes only on a yes
+        timeout-minutes: 20
+        run: python3 .github/ci/login-shell.py
+
       - name: Starship jj module never waits on jj
         run: bash .github/ci/starship-jj.sh
 
