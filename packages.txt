@@ -51,7 +51,6 @@ ruff                      ruff          brew:ruff                 brew:ruff
 atuin                     atuin         brew:atuin                brew:atuin
 starship                  starship      brew:starship             brew:starship
 zoxide                    zoxide        brew:zoxide               brew:zoxide
-ble.sh                    -             script                    script                    bash
 
 [zsh plugins]
 zsh-autosuggestions       -             brew:zsh-autosuggestions  brew:zsh-autosuggestions  zsh

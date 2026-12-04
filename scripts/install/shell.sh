@@ -1,7 +1,7 @@
-# Shell extras: Atuin (history), Starship (prompt), zoxide (z and zi), and suggestions plus
-# syntax highlighting (ble.sh for bash, zsh plugins for zsh), and the repo's Atuin and Starship
-# configs. They load in new shells from config/shell/init.bash or init.zsh, each only if it is
-# installed; the startup files only source that (scripts/install/startup.sh).
+# Shell extras: Atuin (history), Starship (prompt), zoxide (z and zi), suggestions plus syntax
+# highlighting for zsh (zsh plugins; bash keeps its own readline), and the repo's Atuin and
+# Starship configs. They load in new shells from config/shell/init.bash or init.zsh, each only if
+# it is installed; the startup files only source that (scripts/install/startup.sh).
 # shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 install_group 'Shell tools'
 
@@ -22,26 +22,7 @@ if pkg_wants atuin; then
   fi
 fi
 
-# bash only. Not in Homebrew; its author recommends the nightly build.
-blesh_dir="${XDG_DATA_HOME:-$HOME/.local/share}/blesh"
-if pkg_wants ble.sh; then
-  step ble.sh
-  if [[ "$login_shell" != bash ]]; then
-    skip "shell is $login_shell"
-  elif [[ -f "$blesh_dir/ble.sh" ]]; then
-    run bash "$blesh_dir/ble.sh" --update </dev/null
-    blesh_version=$(bash "$blesh_dir/ble.sh" --version | head -n 1)
-    ok "${blesh_version##* }"
-  else
-    curl -fsSL https://github.com/akinomyoga/ble.sh/releases/download/nightly/ble-nightly.tar.xz \
-      -o "$_dotfiles_download_dir/ble-nightly.tar.xz"
-    tar -xJf "$_dotfiles_download_dir/ble-nightly.tar.xz" -C "$_dotfiles_download_dir"
-    run bash "$_dotfiles_download_dir/ble-nightly/ble.sh" --install "$(dirname "$blesh_dir")"
-    ok installed
-  fi
-fi
-
-# zsh only: the zsh counterparts of ble.sh, [zsh plugins] in packages.txt.
+# zsh only: suggestions and syntax highlighting, [zsh plugins] in packages.txt.
 shell_zsh_plugins=false
 if pkg_wants zsh-autosuggestions || pkg_wants zsh-syntax-highlighting; then shell_zsh_plugins=true; fi
 if [[ "$shell_zsh_plugins" != true ]]; then

@@ -38,7 +38,7 @@ dot_doctor() {
   step Homebrew
   if have brew; then ok; else doctor_fail 'not found' 'Run dot install.'; fi
 
-  # Every package-manager tool in packages.txt for this system (Rust, scout, rift and ble.sh have their
+  # Every package-manager tool in packages.txt for this system (Rust, scout and rift have their
   # own checks): its command runs, or, for one with no command, its package manager has it.
   step Tools
   local i missing=() count=0
@@ -104,7 +104,6 @@ dot_doctor() {
     target=${file##*:} file=${file%:*}
     grep -Fqx -- "$(startup_line "$target")" "$file" 2>/dev/null || gaps+=("the line in $(short_path "$file")")
   done
-  if [[ "$login_shell" == bash && ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh" ]]; then gaps+=(ble.sh); fi
   cmp -s "$DOTFILES_ROOT/config/atuin/config.toml" "${ATUIN_CONFIG_DIR:-$HOME/.atuin}/config.toml" || gaps+=('Atuin config')
   cmp -s "$DOTFILES_ROOT/config/starship/starship.toml" "${STARSHIP_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml}" ||
     gaps+=('Starship config')

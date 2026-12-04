@@ -100,7 +100,7 @@ case "${1:-}" in
     ;;
   shell)
     # A terminal for the shell, as a real one has: script(1) differs on macOS and Linux. The
-    # first start may build caches (ble.sh does); the second must print only what it was asked.
+    # first start may build caches; the second must print only what it was asked.
     # macOS script echoes the end of input as ^D and two backspaces; those are dropped.
     start() {
       if [[ "$(uname -s)" == Darwin ]]; then script -q /dev/null "$SHELL" -ic 'echo started' </dev/null

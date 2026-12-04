@@ -121,7 +121,6 @@ If a change breaks something, revert it on main and run `dot install` again.
 | Search     | ripgrep, fd, fzf, [scout][scout]                       |
 | Git        | [rift][rift] (diffs, status, history; git and jj)      |
 | Shell      | Atuin, Starship, zoxide                                |
-| bash only  | ble.sh                                                 |
 | zsh only   | zsh-autosuggestions, zsh-syntax-highlighting           |
 | Languages  | Python, uv, Node.js, npm, Rust via [rustup][rustup]    |
 | Formatters | StyLua, shfmt, ShellCheck, Ruff                        |
@@ -166,8 +165,8 @@ way is reused, not upgraded. Your default shell stays as it is.
 - **History:** [Atuin][atuin], local only, no sync. Commands that Claude Code
   or Codex run are kept apart; `atuin search --author '$all-agent'` shows
   them.
-- **Suggestions:** ble.sh on bash, zsh-autosuggestions and
-  zsh-syntax-highlighting on zsh.
+- **Suggestions:** zsh-autosuggestions and zsh-syntax-highlighting on zsh.
+  bash uses its own line editor, so typing stays fast.
 - **Folders:** [zoxide][zoxide] adds `z` and `zi`. `cd` is unchanged.
 - **Prompt:** [Starship][starship], showing the jj change and bookmark in jj
   repos.

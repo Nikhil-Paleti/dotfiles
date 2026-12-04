@@ -216,7 +216,7 @@ LUA
 rm -rf "$rust_tmp"
 
 echo "--- New ${SHELL##*/} shell"
-# stdin is not a terminal here, so line editors such as ble.sh may print warnings;
+# stdin is not a terminal here, so a shell may print warnings;
 # only the PATH lookups below decide the result.
 # shellcheck disable=SC2016 # $tool expands in the new shell
 found=$("$SHELL" -ic 'for tool in nvim atuin starship zoxide scout rift dot; do command -v "$tool"; done
@@ -268,9 +268,9 @@ done
 # dot install of a tool that isn't listed, or isn't for this shell, stops before installing.
 if install_out=$(dot install no-such-tool-dotfiles-ci 2>&1); then echo 'dot install of an unlisted tool succeeded.' >&2; exit 1; fi
 [[ "$install_out" == *'not in packages.txt'* ]] || { printf '%s\n' "$install_out"; echo 'dot install of an unlisted tool gave no reason.' >&2; exit 1; }
-if [[ "${SHELL##*/}" == zsh ]]; then
-  if install_out=$(dot install ble.sh 2>&1); then echo 'dot install ble.sh succeeded on zsh.' >&2; exit 1; fi
-  [[ "$install_out" == *'for bash only'* ]] || { printf '%s\n' "$install_out"; echo 'dot install ble.sh on zsh gave no reason.' >&2; exit 1; }
+if [[ "${SHELL##*/}" == bash ]]; then
+  if install_out=$(dot install zsh-autosuggestions 2>&1); then echo 'dot install zsh-autosuggestions succeeded on bash.' >&2; exit 1; fi
+  [[ "$install_out" == *'for zsh only'* ]] || { printf '%s\n' "$install_out"; echo 'dot install zsh-autosuggestions on bash gave no reason.' >&2; exit 1; }
 fi
 export HOMEBREW_NO_AUTO_UPDATE=1
 cp "$repo/packages.txt" "$RUNNER_TEMP/packages.before"
