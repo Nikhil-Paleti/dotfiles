@@ -149,7 +149,12 @@ jobs:
       - name: bash types fast, with Atuin's Ctrl-R and up arrow, Starship and zoxide
         if: matrix.shell == 'bash'
         timeout-minutes: 5
-        run: python3 .github/ci/bash-line-editor.py
+        run: python3 -u .github/ci/bash-line-editor.py
+
+      - name: zsh types fast, with async suggestions from Atuin, highlighting, Starship and zoxide
+        # Every job: dot sets up zsh whatever the login shell is.
+        timeout-minutes: 5
+        run: python3 -u .github/ci/zsh-line-editor.py
 
       - name: Starship jj module never waits on jj
         run: bash .github/ci/starship-jj.sh
