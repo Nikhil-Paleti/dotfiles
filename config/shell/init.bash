@@ -9,15 +9,11 @@ unset _dotfiles_shell
 
 if command -v nvim >/dev/null 2>&1 && [[ -z ${EDITOR-} ]]; then export EDITOR=nvim VISUAL=nvim; fi
 
-# ble.sh first (suggestions, highlighting); it attaches at the very end, as its docs ask.
-_dotfiles_blesh="${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh"
-if [[ $- == *i* && ! ${BLE_VERSION-} && -f "$_dotfiles_blesh" ]]; then
-  # shellcheck source=/dev/null
-  source -- "$_dotfiles_blesh" --attach=none && _dotfiles_ble_attach=1
-fi
-unset _dotfiles_blesh
+# The command line is bash's own readline. ble.sh (suggestions and highlighting as you type) is
+# no longer loaded: it ran in bash on every key and made typing lag.
 
-# Atuin (which hooks into ble.sh), then Starship, then zoxide (its docs want it near the end).
+# Atuin, then Starship, then zoxide (its docs want it near the end). Atuin loads its own copy of
+# bash-preexec for its command hooks, and Starship then uses the same hooks.
 if command -v atuin >/dev/null 2>&1 && ! declare -F __atuin_precmd >/dev/null; then
   eval "$(atuin init bash)"
 fi
@@ -26,9 +22,4 @@ if command -v starship >/dev/null 2>&1 && ! declare -F starship_precmd >/dev/nul
 fi
 if command -v zoxide >/dev/null 2>&1 && ! declare -F __zoxide_z >/dev/null; then
   eval "$(zoxide init bash)"
-fi
-
-if [[ ${_dotfiles_ble_attach-} ]]; then
-  unset _dotfiles_ble_attach
-  ble-attach
 fi
