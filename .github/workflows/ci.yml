@@ -132,6 +132,11 @@ jobs:
       - name: A new shell starts cleanly
         run: bash .github/ci/startup.sh shell
 
+      - name: bash types fast, with Atuin's Ctrl-R and up arrow, Starship and zoxide
+        if: matrix.shell == 'bash'
+        timeout-minutes: 5
+        run: python3 .github/ci/bash-line-editor.py
+
       - name: Starship jj module never waits on jj
         run: bash .github/ci/starship-jj.sh
 
