@@ -112,7 +112,6 @@ If a change breaks something, revert it on main and run `dot install` again.
 | -------------- | ----------------- | -------------- | ----------------- |
 | Packages       | Homebrew          | Homebrew       | Homebrew          |
 | System deps    | Xcode CLT, by you | apt, with sudo | apt, with sudo    |
-| Keyboard layer | Kanata and driver | skipped        | copies the config |
 
 | Group      | Tools                                                  |
 | ---------- | ------------------------------------------------------ |
