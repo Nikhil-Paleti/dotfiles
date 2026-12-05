@@ -26,18 +26,14 @@ dot install neovim          # just Neovim and the tools it needs
 dot list                    # every tool and whether it's installed here
 dot add jq                  # install a new tool and add it to packages.txt
 dot remove jq               # uninstall it and take it off the list
-dot kb status               # is the keyboard layer running? (also start, stop)
 dot jj init                 # turn this git checkout into a colocated jj repo
 dot jj trim                 # keep only trunk and your branches (and no tags) from origin
 dot doctor                  # check every piece and say what's broken
 dot version                 # version here and the last installs
-dot --help                  # every command; dot kb --help for one
+dot --help                  # every command; dot jj --help for one
 ```
 
 `dot update` is another name for `dot install`.
-
-`dot kb` asks launchd on the Mac, or Windows from WSL, what's running now.
-`dot kb stop` lasts until `dot kb start` or the next restart (Windows: login).
 
 `dot jj init` runs `jj git init --colocate`. jj can't handle Git LFS, so in a
 repo with LFS files it first turns them back into pointers, after asking y/N.
