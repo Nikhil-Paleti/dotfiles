@@ -26,7 +26,6 @@ Commands:
   list       every tool in packages.txt and whether it's installed here
   add        install a new tool and add it to packages.txt
   remove     uninstall a tool you added and take it out of packages.txt
-  kb         start, stop, restart or check the keyboard layer
   jj init    turn this git checkout into a jj repo colocated with git
   jj trim    drop this repo's copies of the server's branches but trunk and yours, and its tags
   doctor     check each installed piece and say what's broken
@@ -91,15 +90,6 @@ copy, no longer upgraded. Tools in the other groups are part of the setup, so th
 refuses them; delete their line in packages.txt by hand if you're sure.
   --keep   leave it installed here, only take it off the list
 HELP
-    kb|keyboard) cat <<'HELP' ;;
-Usage: dot kb [status|start|stop|restart]
-
-The Kanata keyboard layer, on the Mac or, from WSL, on Windows.
-  status   say whether Kanata is running now (the default)
-  start    start Kanata
-  stop     stop Kanata until dot kb start or the next restart (Windows: login)
-  restart  restart Kanata, so it grabs a keyboard plugged in since it started
-HELP
     jj) cat <<'HELP' ;;
 Usage: dot jj init
        dot jj trim
@@ -161,7 +151,6 @@ case "$cmd" in
   remove|rm) if is_help "${1:-}"; then dot_help remove; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_remove "$@"; fi ;;
   install|update) if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then dot_help install; else exec bash "$DOTFILES_ROOT/scripts/setup.sh" "$@"; fi ;;
   version|--version|-V) if is_help "${1:-}"; then dot_help version; else source "$DOTFILES_ROOT/scripts/version.sh"; dotfiles_show_version; fi ;;
-  kb|keyboard) if is_help "${1:-}"; then dot_help kb; else source "$DOTFILES_ROOT/scripts/dot/kb.sh"; dot_kb "$@"; fi ;;
   jj) if is_help "${1:-}"; then dot_help jj; else source "$DOTFILES_ROOT/scripts/dot/jj.sh"; dot_jj "$@"; fi ;;
   doctor) if is_help "${1:-}"; then dot_help doctor; else source "$DOTFILES_ROOT/scripts/dot/doctor.sh"; dot_doctor "$@"; fi ;;
   *) printf 'dot: unknown command %s\n\n' "$cmd" >&2; dot_help >&2; exit 2 ;;
