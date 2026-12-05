@@ -1,6 +1,6 @@
 # Dotfiles
 
-LazyVim, shell tools and a keyboard layer, set up by the `dot` command.
+LazyVim and shell tools, set up by the `dot` command.
 Works on macOS and Debian/Ubuntu Linux, including WSL2 (ARM64 and x86_64).
 
 ## Install
@@ -182,12 +182,6 @@ only if it's installed.
 Lines an older `dot` wrote into those files are taken out on the next
 `dot install`, and the file is backed up to
 `~/.local/state/dotfiles/backups` first.
-
-## Keyboard layer
-
-Hold left space or Caps Lock for numbers, brackets and arrows on the home row.
-On the Mac's built-in keyboard it's Caps Lock only. The key map and Mac and Windows setup are in
-[config/kanata/README.md](config/kanata/README.md).
 
 ## Troubleshooting
 
