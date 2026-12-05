@@ -103,10 +103,10 @@ jobs:
             if command -v "$b" >/dev/null; then "$b" list --formula -1; return; fi; done; }
           set -o pipefail
           ~/.local/bin/dot install scout | tee "$RUNNER_TEMP/scout-only.log"
-          # Rust (scout's needs:) came with it; Neovim, the shell tools and the keyboard did not.
+          # Rust (scout's needs:) came with it; Neovim and the shell tools did not.
           grep -Eq '^✓ Rust( |$)' "$RUNNER_TEMP/scout-only.log"
           grep -Eq '^✓ scout( |$)' "$RUNNER_TEMP/scout-only.log"
-          if grep -E '^. (Neovim|Search tools|Shell tools|Shell config|Keyboard layer)( |$)' "$RUNNER_TEMP/scout-only.log"; then
+          if grep -E '^. (Neovim|Search tools|Shell tools|Shell config)( |$)' "$RUNNER_TEMP/scout-only.log"; then
             echo 'dot install scout ran steps for other tools.' >&2; exit 1
           fi
           "${CARGO_HOME:-$HOME/.cargo}/bin/scout" version

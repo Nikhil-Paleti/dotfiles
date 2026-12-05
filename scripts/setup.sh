@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dot install (or dot update, the same command): update this repo, install what packages.txt
-# lists that is missing here, upgrade what is there, and apply the repo Neovim, Atuin, shell
-# and keyboard configs. Safe to rerun.
+# lists that is missing here, upgrade what is there, and apply the repo Neovim, Atuin and shell
+# configs. Safe to rerun.
 # Usage: dot install [tool...] [--verbose]
 #   tool...         only these tools and the tools they need (needs: in packages.txt)
 #   -v, --verbose   show every command's output (or DOTFILES_VERBOSE=1)
@@ -68,8 +68,6 @@ source "$DOTFILES_ROOT/scripts/install/shell.sh"
 source "$DOTFILES_ROOT/scripts/install/dot.sh"
 source "$DOTFILES_ROOT/scripts/install/startup.sh"
 ! pkg_wants zsh || source "$DOTFILES_ROOT/scripts/install/login-shell.sh"
-# The keyboard layer isn't a tool in packages.txt, so only the full run sets it up.
-[[ "$pkg_all" != true ]] || source "$DOTFILES_ROOT/scripts/install/keyboard.sh"
 ! pkg_wants neovim || source "$DOTFILES_ROOT/scripts/install/lazyvim.sh"
 
 dotfiles_record_install "$(pkg_selected)"
