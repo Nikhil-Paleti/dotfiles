@@ -12,7 +12,6 @@ dot_doctor() {
   source "$DOTFILES_ROOT/scripts/discover.sh"
   local cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
   [[ ! -d "$cargo_bin" ]] || case ":$PATH:" in *":$cargo_bin:"*) ;; *) PATH="$cargo_bin:$PATH" ;; esac
-  source "$DOTFILES_ROOT/scripts/dot/kb.sh"
   pkg_load
 
   local problems=0
@@ -112,33 +111,6 @@ dot_doctor() {
     gaps+=('Starship config')
   if [[ ${#gaps[@]} -eq 0 ]]; then ok "${rcs[*]} load config/shell"
   else doctor_fail "missing $(printf '%s, ' "${gaps[@]}" | sed 's/, $//')" 'Run dot install, then open a new terminal.'; fi
-
-  step 'Keyboard layer'
-  local kb_msg kb_status=0
-  if [[ -n "${CI:-}" ]]; then
-    skip 'CI has no keyboard'
-  else
-    case "$(kb_where)" in
-      mac)
-        kb_msg=$(kb_mac_report 2>&1) || kb_status=$?
-        if ((kb_status)); then doctor_fail 'Kanata' "$kb_msg"; else ok; note "$kb_msg"; fi
-        ;;
-      wsl)
-        local appdata win_cfg
-        appdata=$(win_appdata_path)
-        win_cfg=$( [[ -z "$appdata" ]] || wslpath -u "$appdata\\kanata\\kanata.kbd" 2>/dev/null || true)
-        kb_msg=$(kb_wsl_status 2>&1) || kb_status=$?
-        if [[ -z "$win_cfg" ]] || ! cmp -s "$DOTFILES_ROOT/config/kanata/kanata.kbd" "$win_cfg"; then
-          doctor_fail 'the Windows config is not the repo one' 'Run dot install, then pick Reload in the Kanata tray menu.'
-        elif ((kb_status)); then
-          doctor_fail 'Kanata' "$kb_msg"
-        else
-          ok; note "$kb_msg"
-        fi
-        ;;
-      *) skip 'Kanata runs on the Mac or Windows machine with the keyboard' ;;
-    esac
-  fi
 
   step 'Last install'
   local last
