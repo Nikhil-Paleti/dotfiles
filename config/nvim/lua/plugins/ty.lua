@@ -130,6 +130,18 @@ return {
       opts.servers.ty = vim.tbl_deep_extend("force", opts.servers.ty or {}, {
         -- LazyVim's Python extra turns on whichever server vim.g.lazyvim_python_lsp names.
         enabled = vim.g.lazyvim_python_lsp == "ty",
+        -- Pyright's order, so a monorepo's root is the folder with pyrightconfig.json even when a
+        -- subfolder has its own pyproject.toml or requirements.txt.
+        root_markers = {
+          "pyrightconfig.json",
+          "ty.toml",
+          "pyproject.toml",
+          "setup.py",
+          "setup.cfg",
+          "requirements.txt",
+          "Pipfile",
+          ".git",
+        },
         settings = { ty = {} },
         before_init = function(_, config)
           local configuration = config.root_dir and from_pyrightconfig(config.root_dir)
