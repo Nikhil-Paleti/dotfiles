@@ -216,9 +216,22 @@ LUA
 rm -rf "$rust_tmp"
 
 echo '--- Python language server'
-# Opening a .py file in a Bazel-style repo starts ty (Mason installs it on first use) at the folder
-# with pyrightconfig.json, not the subfolder's requirements.txt, and ty resolves an import through
-# pyrightconfig.json's extraPaths.
+# Mason installs ty (and Ruff) here, as it would on first use, then opening a .py file in a
+# Bazel-style repo starts ty at the folder with pyrightconfig.json, not the subfolder's
+# requirements.txt, and ty resolves an import through pyrightconfig.json's extraPaths.
+mason_log="${XDG_STATE_HOME:-$HOME/.local/state}/nvim/mason.log"
+py_failed() {
+  echo "$1" >&2
+  echo '--- mason.log (end)'
+  tail -n 40 "$mason_log" 2>/dev/null || true
+  echo '--- lsp.log (end)'
+  tail -n 40 "${XDG_STATE_HOME:-$HOME/.local/state}/nvim/lsp.log" 2>/dev/null || true
+  exit 1
+}
+# :MasonInstall waits for the install when Neovim runs headless.
+nvim --headless -c 'Lazy! load mason.nvim' -c 'MasonInstall ty ruff' -c 'qa' </dev/null || true
+mason_bin="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin"
+[[ -x "$mason_bin/ty" && -x "$mason_bin/ruff" ]] || py_failed 'Mason could not install ty and Ruff.'
 py_tmp=$(mktemp -d)
 mkdir -p "$py_tmp/repo/third_party/libs/fancylib" "$py_tmp/repo/svc/app"
 printf '{\n  // import roots\n  "extraPaths": ["third_party/libs"]\n}\n' >"$py_tmp/repo/pyrightconfig.json"
@@ -229,7 +242,7 @@ cat > "$py_tmp/check.lua" <<'LUA'
 local function client()
   return vim.lsp.get_clients({ bufnr = 0, name = "ty" })[1]
 end
-local up = vim.wait(300000, function()
+local up = vim.wait(120000, function()
   local c = client()
   return c ~= nil and c.initialized == true
 end, 200)
@@ -260,7 +273,7 @@ vim.cmd(ok and "qa!" or "cq!")
 LUA
 (cd "$py_tmp/repo/svc/app" && PY_REPO="$py_tmp/repo" \
   nvim --headless -i NONE -c "au VimEnter * ++once ++nested luafile $py_tmp/check.lua" main.py </dev/null) ||
-  { echo 'Opening a Python file in Neovim did not start ty at the repo root with its import paths.' >&2; exit 1; }
+  py_failed 'Opening a Python file in Neovim did not start ty at the repo root with its import paths.'
 rm -rf "$py_tmp"
 
 # The login shell, and zsh, which dot sets up whatever the login shell is.
