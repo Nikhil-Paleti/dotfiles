@@ -215,6 +215,54 @@ LUA
   { echo 'Opening a Rust file in Neovim did not start rust-analyzer.' >&2; exit 1; }
 rm -rf "$rust_tmp"
 
+echo '--- Python language server'
+# Opening a .py file in a Bazel-style repo starts ty (Mason installs it on first use) at the folder
+# with pyrightconfig.json, not the subfolder's requirements.txt, and ty resolves an import through
+# pyrightconfig.json's extraPaths.
+py_tmp=$(mktemp -d)
+mkdir -p "$py_tmp/repo/third_party/libs/fancylib" "$py_tmp/repo/svc/app"
+printf '{\n  // import roots\n  "extraPaths": ["third_party/libs"]\n}\n' >"$py_tmp/repo/pyrightconfig.json"
+printf 'def fancy() -> int:\n    return 1\n' >"$py_tmp/repo/third_party/libs/fancylib/__init__.py"
+printf 'requests\n' >"$py_tmp/repo/svc/app/requirements.txt"
+printf 'from fancylib import fancy\n\nx: str = fancy()\n' >"$py_tmp/repo/svc/app/main.py"
+cat > "$py_tmp/check.lua" <<'LUA'
+local function client()
+  return vim.lsp.get_clients({ bufnr = 0, name = "ty" })[1]
+end
+local up = vim.wait(300000, function()
+  local c = client()
+  return c ~= nil and c.initialized == true
+end, 200)
+local c = client()
+local codes = {}
+vim.wait(60000, function()
+  codes = {}
+  for _, d in ipairs(vim.diagnostic.get(0)) do
+    if d.source == "ty" then
+      codes[#codes + 1] = tostring(d.code)
+    end
+  end
+  return vim.tbl_contains(codes, "invalid-assignment")
+end, 200)
+local names = vim.tbl_map(function(x)
+  return x.name
+end, vim.lsp.get_clients({ bufnr = 0 }))
+local root = c and c.config.root_dir or "none"
+io.stdout:write(("Python in Neovim: servers %s, ty root %s, ty diagnostics %s\n"):format(
+  table.concat(names, ","), root, table.concat(codes, ",")))
+local ok = up
+  and root == vim.fs.normalize(vim.uv.fs_realpath(vim.env.PY_REPO))
+  and vim.tbl_contains(codes, "invalid-assignment")
+  and not vim.tbl_contains(codes, "unresolved-import")
+  and not vim.tbl_contains(codes, "import-not-found")
+  and not vim.tbl_contains(names, "pyright")
+vim.cmd(ok and "qa!" or "cq!")
+LUA
+(cd "$py_tmp/repo/svc/app" && PY_REPO="$py_tmp/repo" \
+  nvim --headless -i NONE -c "au VimEnter * ++once ++nested luafile $py_tmp/check.lua" main.py </dev/null) ||
+  { echo 'Opening a Python file in Neovim did not start ty at the repo root with its import paths.' >&2; exit 1; }
+rm -rf "$py_tmp"
+
 # The login shell, and zsh, which dot sets up whatever the login shell is.
 smoke_shells=("${SHELL##*/}")
 [[ "${SHELL##*/}" == zsh ]] || smoke_shells+=(zsh)

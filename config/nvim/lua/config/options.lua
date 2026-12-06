@@ -35,6 +35,9 @@ vim.o.winborder = "rounded"
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 
+-- Python language server: ty (lua/plugins/ty.lua). NVIM_PYTHON_LSP=pyright switches back to Pyright.
+vim.g.lazyvim_python_lsp = vim.env.NVIM_PYTHON_LSP or "ty"
+
 -- Never format on save (projects like work bring their own formatters). Linters still
 -- run, and Space c f formats the current file on demand with its usual formatter.
 vim.g.autoformat = false
