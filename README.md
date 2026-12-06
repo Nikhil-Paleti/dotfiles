@@ -130,8 +130,9 @@ Your login shell changes only if you say yes when `dot install` asks.
   `lua/plugins/carbonfox.lua`.
 - **Start screen:** a random pixel-art scene, the folder's recent files and
   the repo status. Set `vim.g.dashboard_scene` to always show one.
-- **Languages:** Python, Rust ([rustaceanvim][rustaceanvim] with rustup's
-  `rust-analyzer`), markdown and Bazel.
+- **Languages:** Python ([ty][ty]; `NVIM_PYTHON_LSP=pyright` for Pyright),
+  Rust ([rustaceanvim][rustaceanvim] with rustup's `rust-analyzer`), markdown
+  and Bazel.
 - **Formatting:** nothing on save. Use `Space c f`.
 - **Status bar:** the jj bookmark and change, or the git branch and commit.
 - **Clipboard:** yanks reach your terminal's clipboard over OSC 52, also over
@@ -199,6 +200,7 @@ Ideas not set up yet are in [canexplore.md](canexplore.md).
 [atuin]: https://atuin.sh/
 [nerdfont]: https://www.nerdfonts.com/
 [rustaceanvim]: https://github.com/mrcjkb/rustaceanvim
+[ty]: https://docs.astral.sh/ty/
 [rustup]: https://rustup.rs/
 [scout]: https://github.com/Nikhil-Paleti/scout
 [rift]: https://github.com/Nikhil-Paleti/rift
