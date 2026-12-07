@@ -39,6 +39,8 @@ dot_list() {
         [[ "$route" == script ]] || status+=", not from $(dot_pkg_manager "$route")"
       elif [[ "$route" == script && "${pkg_cmd[i]}" == - ]]; then
         mark='✓' status='set up by dot install'
+      elif pkg_optional "$i"; then
+        mark='–' status="not installed; dot install ${pkg_name[i]} asks"
       else
         mark='✗' status='missing; run dot install'
       fi

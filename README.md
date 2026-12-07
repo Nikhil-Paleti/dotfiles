@@ -119,10 +119,18 @@ If a change breaks something, revert it on main and run `dot install` again.
 | zsh        | zsh-autosuggestions, zsh-syntax-highlighting           |
 | Languages  | Python, uv, Node.js, npm, Rust via [rustup][rustup]    |
 | Formatters | StyLua, shfmt, ShellCheck, Ruff                        |
+| Containers | Docker on Linux, only if you say yes                   |
 
 The list is [packages.txt](packages.txt). A tool already installed another
 way is reused, not upgraded. zsh comes from apt on Linux; macOS has it.
 Your login shell changes only if you say yes when `dot install` asks.
+
+**Docker:** on Ubuntu and Debian (WSL too), `dot install` asks once (y/N) to
+install Docker Engine and `docker compose` from Docker's own apt repo. It
+needs sudo and adds you to the `docker` group, which can act as root; log out
+and back in after. A `docker` already on PATH, Docker Desktop on Windows, or
+apt's own `docker.io` or `runc` means it changes nothing. A no is remembered;
+`dot install docker` asks again.
 
 ## Neovim
 

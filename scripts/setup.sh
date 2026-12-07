@@ -6,7 +6,8 @@
 #   tool...         only these tools and the tools they need (needs: in packages.txt)
 #   -v, --verbose   show every command's output (or DOTFILES_VERBOSE=1)
 # Run as a normal user; system setup may request sudo. On a terminal it offers, y/N, to make zsh
-# your login shell (chsh); nothing else changes it.
+# your login shell (chsh); nothing else changes it. It also offers, y/N, to install Docker
+# (scripts/install/docker.sh).
 # install.sh only links the dot command; this file does the rest.
 set -euo pipefail
 DOTFILES_ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -60,7 +61,7 @@ install_group 'Formatters and linters'
 # Every other group, such as [Added tools] from dot add, in file order, skipping empty ones.
 for group in "${pkg_groups[@]}"; do
   case "$group" in
-    'Core tools'|Neovim|'Search tools'|'Python and Node'|Rust|scout|rift|'Formatters and linters'|'Shell tools'|'zsh plugins') ;;
+    'Core tools'|Neovim|'Search tools'|'Python and Node'|Rust|scout|rift|'Formatters and linters'|'Shell tools'|'zsh plugins'|Containers) ;;
     *) ! pkg_group_here "$group" || install_group "$group" ;;
   esac
 done
@@ -68,6 +69,7 @@ source "$DOTFILES_ROOT/scripts/install/shell.sh"
 source "$DOTFILES_ROOT/scripts/install/dot.sh"
 source "$DOTFILES_ROOT/scripts/install/startup.sh"
 ! pkg_wants zsh || source "$DOTFILES_ROOT/scripts/install/login-shell.sh"
+if pkg_wants docker && pkg_here "$pkg_i"; then source "$DOTFILES_ROOT/scripts/install/docker.sh"; fi
 ! pkg_wants neovim || source "$DOTFILES_ROOT/scripts/install/lazyvim.sh"
 
 dotfiles_record_install "$(pkg_selected)"

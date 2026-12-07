@@ -6,6 +6,7 @@
 #   pkg_route I         how tool I installs on this system (brew:jq, rustup, -, ...)
 #   pkg_here I          tool I is installed on this system (has a route, and is for a shell dot
 #                       sets up here: see shell_here in scripts/platform.sh)
+#   pkg_optional I      tool I is installed only if you say yes when dot install asks (docker)
 #   pkg_managed I       tool I is installed by its route (by Homebrew for brew:..., and so on)
 #   pkg_version I       its installed version, from its package manager
 #   pkg_install I       install tool I with its route
@@ -126,6 +127,7 @@ pkg_selected() {
 
 pkg_route() { if [[ "$os" == Darwin ]]; then printf '%s' "${pkg_mac[$1]}"; else printf '%s' "${pkg_linux[$1]}"; fi; }
 pkg_here() { [[ "$(pkg_route "$1")" != - ]] && shell_here "${pkg_shell[$1]}"; }
+pkg_optional() { [[ "${pkg_name[$1]}" == docker ]]; }
 
 # What each package manager has installed, read once per run (pkg_forget rereads it).
 pkg_cache_ready=false

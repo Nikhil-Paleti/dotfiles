@@ -58,4 +58,7 @@ zoxide                    zoxide        brew:zoxide               brew:zoxide
 zsh-autosuggestions       -             brew:zsh-autosuggestions  brew:zsh-autosuggestions  zsh  needs:zsh
 zsh-syntax-highlighting   -             brew:zsh-syntax-highlighting brew:zsh-syntax-highlighting zsh  needs:zsh
 
+[Containers]
+docker                    docker        -                         script
+
 [Added tools]
