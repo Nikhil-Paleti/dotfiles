@@ -17,13 +17,14 @@ docker_version() {
   v=$(docker --version 2>/dev/null || true) v=${v#Docker version } v=${v%%,*}
   printf '%s' "${v:-$(short_path "$(command -v docker)")}"
 }
-# Ask y/N on a terminal; a no is remembered. dot install docker asks even after a no.
+# docker_ask LINE... QUESTION: on a terminal, print the lines, then ask QUESTION [y/N]. A no is
+# remembered; dot install docker asks even after one.
 docker_ask() {
   if [[ ! -t 0 || ! -t 1 ]]; then skip 'not a terminal; to install: dot install docker'; return 1; fi
   if [[ "$pkg_all" == true && -e "$docker_declined" ]]; then skip 'you said no before; to install: dot install docker'; return 1; fi
   _dotfiles_clear
-  printf '%s\n' "$@"
-  printf 'Install it? [y/N] '
+  [[ $# -lt 2 ]] || printf '%s\n' "${@:1:$#-1}"
+  printf '%s [y/N] ' "${!#}"
   local reply=''
   read -r reply || true
   case "$reply" in
@@ -60,8 +61,8 @@ docker_linux() {
     return
   fi
   have sudo || { fail 'sudo is required to install Docker'; return; }
-  docker_ask "Install Docker Engine (docker and docker compose) from Docker's apt repo, download.docker.com?" \
-    'It uses sudo, and it adds you to the docker group, which can do anything root can.' || return 0
+  docker_ask 'This uses sudo, and adds you to the docker group, which can do anything root can.' \
+    "Install Docker Engine (docker and docker compose) from Docker's apt repo, download.docker.com?" || return 0
   arch=$(dpkg --print-architecture)
   # Reuse a Docker repo set up before (by hand, say); two with different keys break apt.
   listed=$(grep -rlsF download.docker.com /etc/apt/sources.list /etc/apt/sources.list.d | head -n 1 || true)
