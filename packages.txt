@@ -59,6 +59,6 @@ zsh-autosuggestions       -             brew:zsh-autosuggestions  brew:zsh-autos
 zsh-syntax-highlighting   -             brew:zsh-syntax-highlighting brew:zsh-syntax-highlighting zsh  needs:zsh
 
 [Containers]
-docker                    docker        -                         script
+docker                    docker        script                    script
 
 [Added tools]
