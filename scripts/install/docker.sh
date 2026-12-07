@@ -1,16 +1,20 @@
 # Docker, to run containers. On Ubuntu and Debian (WSL too): Docker Engine with the compose and
 # buildx plugins, from Docker's own apt repo, set up as docs.docker.com/engine/install says, with
-# its signing key checked against Docker's published fingerprint.
-# It asks first (y/N), only on a terminal: it uses sudo, and it adds you to the docker group,
-# which can do anything root can. A docker already on PATH (a work machine's own, Docker
+# its signing key checked against Docker's published fingerprint. On macOS: OrbStack, which
+# gives the same docker and docker compose commands, from orbstack.dev's own download, checked
+# as signed by OrbStack's developer, copied to /Applications and opened once to set itself up.
+# It asks first (y/N), only on a terminal. On Linux it uses sudo, and it adds you to the docker
+# group, which can do anything root can. A docker already on PATH (a work machine's own, Docker
 # Desktop's WSL integration, Podman's docker) is left as it is, and so is a machine with Docker
-# Desktop or another Docker or container package installed. A no is remembered on this machine;
-# dot install docker asks again.
+# Desktop, OrbStack, or another Docker or container package installed. A no is remembered on
+# this machine; dot install docker asks again.
 # shellcheck disable=SC2154 # globals come from files scripts/setup.sh sources earlier
 step Docker
 docker_declined="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/docker-declined"
 # Docker's release key (docs.docker.com/engine/install/ubuntu, "Verify the key fingerprint").
 docker_key_fpr=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+# OrbStack's developer (Orbital Labs) Team ID, which signs OrbStack.app.
+orbstack_team=HUAQ24HBR6
 # "29.1.2" from docker --version, or where docker is when that says nothing.
 docker_version() {
   local v
@@ -112,8 +116,48 @@ Signed-By: /etc/apt/keyrings/docker.asc"
       'or turn systemd on for WSL: add [boot] systemd=true to /etc/wsl.conf, then wsl --shutdown.'
 }
 
+docker_mac() {
+  local app arch dmg mnt team version installed=false
+  for app in /Applications/OrbStack.app "$HOME/Applications/OrbStack.app"; do
+    if [[ -d "$app" ]]; then ok "OrbStack is installed; open it once and docker works in a new terminal"; return; fi
+  done
+  for app in /Applications/Docker.app "$HOME/Applications/Docker.app"; do
+    if [[ -d "$app" ]]; then skip 'Docker Desktop is installed; open it and docker works in a new terminal'; return; fi
+  done
+  if [[ ! -w /Applications ]]; then skip "can't write to /Applications; an admin account can run dot install docker"; return; fi
+  docker_ask "OrbStack runs docker and docker compose, and it's free for personal use. It goes in" \
+    '/Applications and opens once to set itself up, which may ask for your password.' \
+    'Install OrbStack from orbstack.dev?' || return 0
+  case "$(uname -m)" in arm64) arch=arm64 ;; *) arch=amd64 ;; esac
+  dmg="$_dotfiles_download_dir/OrbStack.dmg" mnt="$_dotfiles_download_dir/orbstack-dmg"
+  run curl --proto '=https' --tlsv1.2 -fsSL "https://orbstack.dev/download/stable/latest/$arch" -o "$dmg" ||
+    { fail "couldn't download OrbStack"; return; }
+  mkdir "$mnt"
+  # stdin closed: a disk image that wants a license accepted fails here rather than agreeing.
+  run hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$dmg" </dev/null ||
+    { fail "couldn't open OrbStack's disk image"; return; }
+  app="$mnt/OrbStack.app"
+  team=$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p' || true)
+  if [[ ! -d "$app" ]]; then
+    fail 'no OrbStack.app in the download; nothing installed'
+  elif ! run codesign --verify --deep --strict "$app" || [[ "$team" != "$orbstack_team" ]]; then
+    fail "OrbStack.app is not signed by OrbStack's developer (team ${team:-none}, not $orbstack_team); nothing installed"
+  elif run ditto "$app" /Applications/OrbStack.app; then
+    installed=true
+  else
+    fail "couldn't copy OrbStack to /Applications"
+  fi
+  run hdiutil detach -quiet "$mnt" || run hdiutil detach -quiet -force "$mnt" || warn "Couldn't eject $mnt."
+  [[ "$installed" == true ]] || return 0
+  version=$(defaults read /Applications/OrbStack.app/Contents/Info.plist CFBundleShortVersionString 2>/dev/null || true)
+  open /Applications/OrbStack.app || true
+  ok "OrbStack${version:+ $version}; finish its setup window, then docker works in a new terminal"
+}
+
 if have docker; then
   ok "$(docker_version)"
-elif [[ "$os" == Linux ]]; then
+elif [[ "$os" == Darwin ]]; then
+  docker_mac
+else
   docker_linux
 fi

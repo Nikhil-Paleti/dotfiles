@@ -119,7 +119,7 @@ If a change breaks something, revert it on main and run `dot install` again.
 | zsh        | zsh-autosuggestions, zsh-syntax-highlighting           |
 | Languages  | Python, uv, Node.js, npm, Rust via [rustup][rustup]    |
 | Formatters | StyLua, shfmt, ShellCheck, Ruff                        |
-| Containers | Docker on Linux, only if you say yes                   |
+| Containers | Docker (OrbStack on macOS), only if you say yes        |
 
 The list is [packages.txt](packages.txt). A tool already installed another
 way is reused, not upgraded. zsh comes from apt on Linux; macOS has it.
@@ -129,8 +129,11 @@ Your login shell changes only if you say yes when `dot install` asks.
 install Docker Engine and `docker compose` from Docker's own apt repo. It
 needs sudo and adds you to the `docker` group, which can act as root; log out
 and back in after. A `docker` already on PATH, Docker Desktop on Windows, or
-apt's own `docker.io` or `runc` means it changes nothing. A no is remembered;
-`dot install docker` asks again.
+apt's own `docker.io` or `runc` means it changes nothing. On macOS it asks the same way to install
+[OrbStack][orbstack] from its own download (free for personal use), which
+gives the same `docker` and `docker compose`; open it once to finish setup.
+An OrbStack or Docker Desktop already there means it changes nothing. A no is
+remembered; `dot install docker` asks again.
 
 ## Neovim
 
@@ -212,6 +215,7 @@ Ideas not set up yet are in [canexplore.md](canexplore.md).
 [rustup]: https://rustup.rs/
 [scout]: https://github.com/Nikhil-Paleti/scout
 [rift]: https://github.com/Nikhil-Paleti/rift
+[orbstack]: https://orbstack.dev/
 [starship]: https://starship.rs/
 [wt-font]: https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-appearance#font-face
 [zoxide]: https://github.com/ajeetdsouza/zoxide
