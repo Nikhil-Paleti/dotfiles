@@ -67,6 +67,10 @@ jobs:
       - name: Old startup lines migrate out, own lines stay
         run: bash .github/ci/startup.sh migrate
 
+      - name: Pinned tools install, switch versions, and keep the old copy when anything fails
+        timeout-minutes: 5
+        run: bash .github/ci/pins.sh
+
       - name: Save the runner's shell startup files
         run: bash .github/ci/startup.sh save "$RUNNER_TEMP/startup-before"
 

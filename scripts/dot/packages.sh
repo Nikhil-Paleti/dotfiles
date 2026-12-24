@@ -15,7 +15,14 @@ dot_pkg_setup() {
 
 # The package manager behind ROUTE, by name.
 dot_pkg_manager() {
-  case "$1" in brew:*|cask:*) echo Homebrew ;; rustup) echo rustup ;; *) echo "${1%%:*}" ;; esac
+  case "$1" in brew:*|cask:*) echo Homebrew ;; mise:*) echo dot ;; rustup) echo rustup ;; *) echo "${1%%:*}" ;; esac
+}
+
+# A pinned tool's version, and the one the repo names if that differs.
+dot_pin_status() {
+  local want
+  want=$(pin_want "$1")
+  if [[ "$2" == "$want" ]]; then printf '%s, pinned' "$2"; else printf '%s, not the pinned %s; run dot install' "$2" "$want"; fi
 }
 
 dot_list() {
@@ -34,9 +41,14 @@ dot_list() {
         mark='–' status="${pkg_shell[i]} only"
       elif version=$(pkg_version "$i") && [[ -n "$version" ]]; then
         mark='✓' status=$version
+        [[ "$route" != mise:* ]] || status=$(dot_pin_status "${route#mise:}" "$version")
       elif [[ -n "$where" ]]; then
         mark='✓' status="$(short_path "$where")"
-        [[ "$route" == script ]] || status+=", not from $(dot_pkg_manager "$route")"
+        case "$route" in
+          script) ;;
+          mise:*) status+=", not the pinned $(pin_want "${route#mise:}"); run dot install" ;;
+          *) status+=", not from $(dot_pkg_manager "$route")" ;;
+        esac
       elif [[ "$route" == script && "${pkg_cmd[i]}" == - ]]; then
         mark='✓' status='set up by dot install'
       elif pkg_optional "$i"; then
@@ -77,7 +89,7 @@ dot_add() {
   pkg_check_route "$mac" mac || die "dot add: $mac is not a way to install on macOS (dot add --help lists them)."
   pkg_check_route "$linux" linux || die "dot add: $linux is not a way to install on Linux (dot add --help lists them)."
   [[ "$mac" != - || "$linux" != - ]] || die 'dot add: give a way to install on macOS or Linux.'
-  case "$mac $linux" in rustup*|script*|*' rustup'|*' script') die 'dot add: rustup and script are for the installer'"'"'s own steps.' ;; esac
+  case "$mac $linux" in rustup*|script*|mise:*|*' rustup'|*' script'|*' mise:'*) die 'dot add: rustup, script and mise are for the installer'"'"'s own steps.' ;; esac
 
   # Install it here first, so a typo in a package name never reaches packages.txt.
   source "$DOTFILES_ROOT/scripts/lib/temp.sh"

@@ -1,5 +1,6 @@
 # packages.txt: every tool the installer manages (see the comment at its top). Source after
-# scripts/lib/common.sh and scripts/platform.sh (os, login_shell).
+# scripts/lib/common.sh and scripts/platform.sh (os, login_shell), and scripts/discover.sh, which loads
+# scripts/lib/pins.sh, before the functions here run.
 #
 #   pkg_load            read packages.txt into the pkg_* arrays below (dies on a bad line)
 #   pkg_find NAME       set pkg_i to NAME's index; fails if NAME is not listed
@@ -31,7 +32,7 @@ pkg_check_route() {
   local name_re='^[A-Za-z0-9@+._/-]+$' name
   case "$1" in
     -|rustup|script) return 0 ;;
-    brew:?*|cargo:?*) ;;
+    brew:?*|cargo:?*|mise:?*) ;;
     cask:?*) [[ "$2" == mac ]] || return 1 ;;
     apt:?*) [[ "$2" == linux ]] || return 1 ;;
     *) return 1 ;;
@@ -163,6 +164,7 @@ pkg_version() {
     cask:*) pkg_brew_line "$name" "$pkg_brew_casks" | awk '{ print $NF }' ;;
     apt:*) dpkg-query -W -f='${db:Status-Status} ${Version}\n' "$name" 2>/dev/null | awk '$1 == "installed" { print $2 }' ;;
     cargo:*) awk -v c="$name" '$1 == c { v = $2; sub(/^v/, "", v); sub(/:$/, "", v); print v; exit }' <<<"$pkg_cargo_list" ;;
+    mise:*) pin_have "$name" "${pkg_cmd[$1]}" ;;
     rustup) if have cargo; then cargo --version | awk '{ print $2 }'; fi ;;
   esac
 }
@@ -226,8 +228,29 @@ pkg_group_here() {
   return 1
 }
 
+# Bring pinned tool I to its version. If that fails, the copy already here stays in use, whatever it
+# is; with none, Homebrew's formula of the same name is installed. pin_done says what changed.
+pkg_install_pin() {
+  local route name=${pkg_name[$1]} cmd=${pkg_cmd[$1]} before want
+  route=$(pkg_route "$1")
+  before=$(pin_have "${route#mise:}" "$cmd") want=$(pin_want "${route#mise:}") pin_done=''
+  if pin_install "${route#mise:}" "$cmd"; then
+    [[ "$before" == "$want" ]] || pin_done="$name $want"
+    return 0
+  fi
+  if have "$cmd"; then
+    warn "Could not install $name $want; still using $(short_path "$(command -v "$cmd")")."
+  else
+    warn "Could not install $name $want; installing Homebrew's instead."
+    run brew install "$name"
+    have "$cmd" || die "$cmd is not on PATH after installing $name with Homebrew."
+    pin_done="$name from Homebrew"
+  fi
+}
+
 # Install every tool in [GROUP] that is missing here and part of this run (none: no step). A command already on PATH is reused, as
-# is anything its package manager already has. cargo install also upgrades a crate it has.
+# is anything its package manager already has. cargo install also upgrades a crate it has. A pinned
+# tool (mise:NAME) is moved to its version whatever else is there.
 install_group() {
   local group=$1 i cmd route installed=() any=false
   for ((i = 0; i < pkg_count; i++)); do
@@ -241,11 +264,17 @@ install_group() {
     if [[ "${pkg_group[i]}" != "$group" ]] || ! pkg_here "$i" || ! pkg_wanted "$i"; then continue; fi
     route=$(pkg_route "$i") cmd=${pkg_cmd[i]}
     case "$route" in rustup|script) continue ;; esac
+    if [[ "$route" == mise:* ]]; then
+      pkg_install_pin "$i"
+      [[ -z "$pin_done" ]] || installed+=("$pin_done")
+      continue
+    fi
     if pkg_managed "$i"; then
       [[ "$route" != cargo:* ]] || run cargo install --locked "${route#cargo:}"
       continue
     fi
-    if [[ "$cmd" != - ]] && have "$cmd"; then detail "$cmd: already installed"; continue; fi
+    # Our own link to a tool that is no longer pinned doesn't count; pins_tidy drops it after this.
+    if [[ "$cmd" != - ]] && have "$cmd" && ! pin_owns "$cmd"; then detail "$cmd: already installed"; continue; fi
     pkg_install "$i"
     [[ "$cmd" == - ]] || have "$cmd" ||
       die "$cmd is not on PATH after installing ${pkg_name[i]} ($route); resolve package-manager conflicts and retry."
