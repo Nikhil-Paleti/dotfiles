@@ -11,10 +11,16 @@ atuin_config="${ATUIN_CONFIG_DIR:-$HOME/.atuin}/config.toml"
 for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
   if [[ -x "$prefix/bin/brew" ]]; then eval "$("$prefix/bin/brew" shellenv)"; break; fi
 done
+. "$repo/config/shell/profile.sh"
 command -v brew >/dev/null || { echo 'brew not found after install.' >&2; exit 1; }
 
 echo '--- Tools'
 nvim --version | head -n 1
+# Neovim is the pinned one (config/mise/config.toml), and a new shell finds it before any other.
+pinned=$(sed -n 's/^neovim = "\([0-9].*\)"$/\1/p' "$repo/config/mise/config.toml")
+[[ "$(command -v nvim)" == "${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/bin/nvim" && "$(nvim --version | head -n 1)" == "NVIM v$pinned" ]] ||
+  { echo "nvim is $(command -v nvim), $(nvim --version | head -n 1), not the pinned $pinned." >&2; exit 1; }
+"$repo/bin/dot" list | grep -E "neovim .* $pinned, pinned$" || { echo 'dot list does not show the pinned Neovim.' >&2; exit 1; }
 atuin --version
 starship --version | head -n 1
 zoxide --version
