@@ -139,8 +139,8 @@ remembered; `dot install docker` asks again.
 
 - **Theme:** Carbonfox on pure black. Accent colors are `pop` in
   `lua/plugins/carbonfox.lua`.
-- **Start screen:** a random pixel-art scene, the folder's recent files and
-  the repo status. Set `vim.g.dashboard_scene` to always show one.
+- **Start screen:** a random pixel-art scene from [scenery][scenery], the
+  folder's recent files and the repo status. Set `vim.g.dashboard_scene` to always show one.
 - **Languages:** Python ([ty][ty]; `NVIM_PYTHON_LSP=pyright` for Pyright),
   Rust ([rustaceanvim][rustaceanvim] with rustup's `rust-analyzer`), markdown
   and Bazel.
@@ -215,6 +215,7 @@ Ideas not set up yet are in [canexplore.md](canexplore.md).
 [rustup]: https://rustup.rs/
 [scout]: https://github.com/Nikhil-Paleti/scout
 [rift]: https://github.com/Nikhil-Paleti/rift
+[scenery]: https://github.com/Nikhil-Paleti/scenery
 [orbstack]: https://orbstack.dev/
 [starship]: https://starship.rs/
 [wt-font]: https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-appearance#font-face
