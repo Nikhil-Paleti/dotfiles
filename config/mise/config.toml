@@ -3,3 +3,8 @@
 # and no others.
 
 [tools]
+neovim = "0.13.0"
+
+# Where each comes from: the project's own GitHub releases.
+[tool_alias]
+neovim = "aqua:neovim/neovim"

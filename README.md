@@ -83,8 +83,9 @@ dot install
 The install command also updates. It moves this repo and the scout and rift
 checkouts to `origin/main`, even after a history rewrite (this repo is left
 as it is, with a note, if it has uncommitted edits or commits not on main),
-upgrades the tools and moves every Neovim plugin to the
-version in `config/nvim/lazy-lock.json`. After `:Lazy update`, commit that
+upgrades the tools, and moves Neovim to the version in
+`config/mise/config.toml` and every Neovim plugin to the one in
+`config/nvim/lazy-lock.json`. After `:Lazy update`, commit that
 file so your other machines get the same versions. Add `--verbose` to see
 every command.
 
@@ -109,6 +110,7 @@ If a change breaks something, revert it on main and run `dot install` again.
 | Part           | macOS             | Linux          | WSL2              |
 | -------------- | ----------------- | -------------- | ----------------- |
 | Packages       | Homebrew          | Homebrew       | Homebrew          |
+| Neovim         | pinned version    | pinned version | pinned version    |
 | System deps    | Xcode CLT, by you | apt, with sudo | apt, with sudo    |
 
 | Group      | Tools                                                  |
@@ -126,6 +128,7 @@ If a change breaks something, revert it on main and run `dot install` again.
 The list is [packages.txt](packages.txt). A tool already installed another
 way is reused, not upgraded. zsh comes from apt on Linux; macOS has it.
 Your login shell changes only if you say yes when `dot install` asks.
+Pinned Neovim needs Ubuntu 22.04 or newer; an older one keeps Homebrew's.
 
 **Docker:** on Ubuntu and Debian (WSL too), `dot install` asks once (y/N) to
 install Docker Engine and `docker compose` from Docker's own apt repo. It

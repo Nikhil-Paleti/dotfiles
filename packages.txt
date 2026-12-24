@@ -21,7 +21,7 @@ curl                      curl          brew:curl                 brew:curl
 bazelisk                  bazelisk      brew:bazelisk             brew:bazelisk
 
 [Neovim]
-neovim                    nvim          brew:neovim               brew:neovim  needs:git,ripgrep,fd,fzf,tree-sitter-cli,node,python,stylua,shfmt,shellcheck,ruff,scout,rift
+neovim                    nvim          mise:neovim               mise:neovim  needs:git,ripgrep,fd,fzf,tree-sitter-cli,node,python,stylua,shfmt,shellcheck,ruff,scout,rift
 
 [Search tools]
 ripgrep                   rg            brew:ripgrep              brew:ripgrep
