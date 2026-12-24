@@ -70,6 +70,8 @@ source "$DOTFILES_ROOT/scripts/install/dot.sh"
 source "$DOTFILES_ROOT/scripts/install/startup.sh"
 ! pkg_wants zsh || source "$DOTFILES_ROOT/scripts/install/login-shell.sh"
 if pkg_wants docker && pkg_here "$pkg_i"; then source "$DOTFILES_ROOT/scripts/install/docker.sh"; fi
+# Commands no longer pinned go back to the other copy here, before Neovim runs below.
+pins_tidy
 ! pkg_wants neovim || source "$DOTFILES_ROOT/scripts/install/lazyvim.sh"
 
 dotfiles_record_install "$(pkg_selected)"

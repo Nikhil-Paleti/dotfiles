@@ -1,0 +1,5 @@
+# Exact versions of the tools packages.txt installs with mise:NAME. mise.lock next to this file
+# has each one's download and checksum for macOS and Linux. dot install installs these versions
+# and no others.
+
+[tools]

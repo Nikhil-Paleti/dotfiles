@@ -51,6 +51,24 @@ dot_doctor() {
   if [[ ${#missing[@]} -eq 0 ]]; then ok "$count tools"
   else doctor_fail "missing ${missing[*]}" 'Run dot install.'; fi
 
+  # Tools packages.txt pins (mise:NAME) run at the version config/mise/config.toml names.
+  local route have_version want_version off=() pinned=()
+  for ((i = 0; i < pkg_count; i++)); do
+    route=$(pkg_route "$i")
+    if [[ "$route" != mise:* ]] || ! pkg_here "$i"; then continue; fi
+    have_version=$(pin_have "${route#mise:}" "${pkg_cmd[i]}") want_version=$(pin_want "${route#mise:}")
+    if [[ "$have_version" != "$want_version" ]]; then off+=("${pkg_name[i]} is not the pinned $want_version")
+    elif ! pin_owns "${pkg_cmd[i]}"; then off+=("${pkg_name[i]} runs from $(short_path "$(command -v "${pkg_cmd[i]}")")")
+    else pinned+=("${pkg_name[i]} $have_version"); fi
+  done
+  if [[ ${#off[@]} -gt 0 ]]; then
+    step 'Pinned tools'
+    doctor_fail "$(printf '%s; ' "${off[@]}" | sed 's/; $//')" 'Run dot install; it says why if a version cannot run here.'
+  elif [[ ${#pinned[@]} -gt 0 ]]; then
+    step 'Pinned tools'
+    ok "$(printf '%s, ' "${pinned[@]}" | sed 's/, $//')"
+  fi
+
   step Rust
   if ! have cargo; then
     doctor_fail 'cargo not found' 'Run dot install.'

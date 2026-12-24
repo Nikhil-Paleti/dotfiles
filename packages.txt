@@ -8,9 +8,10 @@
 # How it installs:
 #   brew:NAME   Homebrew formula       cask:NAME   Homebrew cask (macOS)
 #   apt:NAME    apt package (Linux)    cargo:NAME  crate, with cargo install
+#   mise:NAME   the exact version in config/mise/config.toml, on every machine
 #   rustup      Rust's own installer   script      its own step in scripts/install/
 #   -           not on this system
-# A command already on PATH from somewhere else is reused, not installed again.
+# A command already on PATH from somewhere else is reused, not installed again, except by mise:NAME.
 
 [Core tools]
 git                       git           brew:git                  brew:git

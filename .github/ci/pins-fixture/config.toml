@@ -1,0 +1,3 @@
+# A small tool at two versions, for .github/ci/pins.sh.
+[tools]
+shfmt = "3.12.0"

@@ -62,8 +62,8 @@ one tag back.
 ## Packages
 
 Every tool is one line in [packages.txt](packages.txt): its command, how it
-installs on macOS and on Linux (Homebrew, a cask, apt, cargo, or its own step
-like rustup), and what it needs, like `needs:git,rust` for scout.
+installs on macOS and on Linux (Homebrew, a cask, apt, cargo, pinned, or its
+own step like rustup), and what it needs, like `needs:git,rust` for scout.
 `dot install <tool>` installs those first.
 
 - `dot add <tool>` installs the Homebrew formula of that name and adds it
@@ -71,6 +71,8 @@ like rustup), and what it needs, like `needs:git,rust` for scout.
 - Commit and push `packages.txt`. `dot install` on another machine installs
   the new tool and keeps it upgraded.
 - `dot remove` only takes out tools you added. Other machines keep their copy.
+- `mise:NAME` pins a tool to the version in
+  [config/mise/config.toml](config/mise/config.toml) on every machine.
 
 ## Update
 
