@@ -119,8 +119,8 @@ local function in_repo()
 end
 
 return {
-  -- Pure Lua, so lazy.nvim installs and updates it like any other plugin. It loads on the first
-  -- require("scenery") above. No lazy-lock.json entry: a fresh install takes main's latest.
+  -- Pure Lua, so lazy.nvim installs it like any other plugin, at the version in lazy-lock.json.
+  -- It loads on the first require("scenery") above.
   { "Nikhil-Paleti/scenery", lazy = true },
   {
     "folke/snacks.nvim",
