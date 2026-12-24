@@ -1,8 +1,9 @@
 -- Loaded before lazy.nvim starts, on top of LazyVim's defaults (lazyvim/config/options.lua).
 
 -- Yanks go to your local clipboard through the terminal (OSC 52). p pastes Neovim's own last
--- yank: most terminals never answer an OSC 52 read, so asking would hang p for ~10s.
-do
+-- yank: most terminals never answer an OSC 52 read, so asking would hang p for ~10s. Neovide is
+-- an app of its own, with no terminal in between, so it uses the system clipboard directly.
+if not vim.g.neovide then
   local osc52 = require("vim.ui.clipboard.osc52")
   local last = {} -- register name -> { lines, regtype } of the last yank into it
 
@@ -30,6 +31,10 @@ end
 -- No animations (smooth scrolling, indent guides) over ssh: every frame is sent over the
 -- network. Space u a turns them back on for the session.
 vim.g.snacks_animate = vim.env.SSH_CONNECTION == nil
+
+if vim.g.neovide then
+  require("config.neovide")
+end
 
 -- Rounded borders on floating windows (hover docs, signature help, diagnostics).
 vim.o.winborder = "rounded"
