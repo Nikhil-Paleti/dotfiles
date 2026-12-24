@@ -23,6 +23,7 @@ Commands:
   install    pull this repo, install and upgrade every tool, apply the configs;
              dot install <tool> does that for one tool and what it needs
   update     the same as dot install
+  upgrade    move the pinned tools to their newest versions
   list       every tool in packages.txt and whether it's installed here
   add        install a new tool and add it to packages.txt
   remove     uninstall a tool you added and take it out of packages.txt
@@ -38,9 +39,9 @@ HELP
 Usage: dot install [tool...] [--verbose]
 
 Pulls this repo, installs every tool in packages.txt that is missing, upgrades the ones
-their package manager installed, and applies the configs. Only changes what is out of date,
-so it is safe to run any time. On a new machine, after bash install.sh, this installs
-everything.
+their package manager installed, puts pinned tools at the version in config/mise/config.toml,
+and applies the configs. Only changes what is out of date, so it is safe to run any time. On
+a new machine, after bash install.sh, this installs everything.
 
 With tool names, it does the same for only those tools and the tools they need (needs: in
 packages.txt), with their configs.
@@ -51,6 +52,15 @@ packages.txt), with their configs.
   -v, --verbose   show every command's output
 
 dot update is another name for dot install.
+HELP
+    upgrade) cat <<'HELP' ;;
+Usage: dot upgrade [tool...]
+
+Moves every pinned tool (pinned in dot list), or only the ones you name, to its newest
+release and writes the new versions to config/mise. Commit and push that folder; dot install
+then moves your other machines. If the new version doesn't work here, nothing changes.
+
+To undo it, put config/mise back as it was and run dot install.
 HELP
     list) cat <<'HELP' ;;
 Usage: dot list
@@ -150,6 +160,7 @@ case "$cmd" in
   add) if is_help "${1:-}"; then dot_help add; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_add "$@"; fi ;;
   remove|rm) if is_help "${1:-}"; then dot_help remove; else source "$DOTFILES_ROOT/scripts/dot/packages.sh"; dot_remove "$@"; fi ;;
   install|update) if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then dot_help install; else exec bash "$DOTFILES_ROOT/scripts/setup.sh" "$@"; fi ;;
+  upgrade) if is_help "${1:-}"; then dot_help upgrade; else source "$DOTFILES_ROOT/scripts/dot/upgrade.sh"; dot_upgrade "$@"; fi ;;
   version|--version|-V) if is_help "${1:-}"; then dot_help version; else source "$DOTFILES_ROOT/scripts/version.sh"; dotfiles_show_version; fi ;;
   jj) if is_help "${1:-}"; then dot_help jj; else source "$DOTFILES_ROOT/scripts/dot/jj.sh"; dot_jj "$@"; fi ;;
   doctor) if is_help "${1:-}"; then dot_help doctor; else source "$DOTFILES_ROOT/scripts/dot/doctor.sh"; dot_doctor "$@"; fi ;;

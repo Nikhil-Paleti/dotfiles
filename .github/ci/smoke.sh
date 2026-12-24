@@ -328,7 +328,7 @@ printf '%s\n' "$dot_out"
 grep -q '^dotfiles ' <<<"$dot_out" || { echo 'dot version printed no version.' >&2; exit 1; }
 grep -qx 'All good.' <<<"$dot_out" || { echo 'dot doctor did not say All good.' >&2; exit 1; }
 help_out=$(bash "$repo/bin/dot" --help)
-for word in install update list add remove doctor version; do
+for word in install update upgrade list add remove doctor version; do
   grep -qE "^  $word " <<<"$help_out" || { printf '%s\n' "$help_out"; echo "dot --help does not list $word." >&2; exit 1; }
 done
 
@@ -339,7 +339,7 @@ list_out=$(dot list)
 printf '%s\n' "$list_out"
 ! grep -q '✗' <<<"$list_out" || { echo 'dot list shows a missing tool after dot install.' >&2; exit 1; }
 grep -qE '^  ✓ neovim ' <<<"$list_out" || { echo 'dot list does not show neovim as installed.' >&2; exit 1; }
-for cmd in list add remove install; do
+for cmd in list add remove install upgrade; do
   [[ "$(dot "$cmd" --help)" == "Usage: dot $cmd"* ]] || { echo "dot $cmd --help printed no usage." >&2; exit 1; }
 done
 [[ "$(dot update --help)" == 'Usage: dot install'* ]] || { echo 'dot update --help is not dot install.' >&2; exit 1; }
