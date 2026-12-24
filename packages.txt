@@ -58,6 +58,9 @@ zoxide                    zoxide        brew:zoxide               brew:zoxide
 zsh-autosuggestions       -             brew:zsh-autosuggestions  brew:zsh-autosuggestions  zsh  needs:zsh
 zsh-syntax-highlighting   -             brew:zsh-syntax-highlighting brew:zsh-syntax-highlighting zsh  needs:zsh
 
+[Neovide]
+neovide-app               neovide       cask:neovide-app         -
+
 [Containers]
 docker                    docker        script                    script
 
