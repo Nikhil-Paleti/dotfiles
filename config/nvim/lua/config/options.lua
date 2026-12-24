@@ -27,6 +27,10 @@ do
   }
 end
 
+-- No animations (smooth scrolling, indent guides) over ssh: every frame is sent over the
+-- network. Space u a turns them back on for the session.
+vim.g.snacks_animate = vim.env.SSH_CONNECTION == nil
+
 -- Rounded borders on floating windows (hover docs, signature help, diagnostics).
 vim.o.winborder = "rounded"
 
