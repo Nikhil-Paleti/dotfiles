@@ -71,6 +71,10 @@ jobs:
         timeout-minutes: 5
         run: bash .github/ci/pins.sh
 
+      - name: dot upgrade moves an old Neovim pin to the newest release, or changes nothing
+        timeout-minutes: 5
+        run: bash .github/ci/upgrade.sh
+
       - name: Save the runner's shell startup files
         run: bash .github/ci/startup.sh save "$RUNNER_TEMP/startup-before"
 

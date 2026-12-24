@@ -23,6 +23,7 @@ in your shell history.
 ```sh
 dot install                 # pull this repo, install and upgrade every tool and config
 dot install neovim          # just Neovim and the tools it needs
+dot upgrade                 # move the pinned tools to their newest versions
 dot list                    # every tool and whether it's installed here
 dot add jq                  # install a new tool and add it to packages.txt
 dot remove jq               # uninstall it and take it off the list
@@ -85,9 +86,9 @@ checkouts to `origin/main`, even after a history rewrite (this repo is left
 as it is, with a note, if it has uncommitted edits or commits not on main),
 upgrades the tools, and moves Neovim to the version in
 `config/mise/config.toml` and every Neovim plugin to the one in
-`config/nvim/lazy-lock.json`. After `:Lazy update`, commit that
-file so your other machines get the same versions. Add `--verbose` to see
-every command.
+`config/nvim/lazy-lock.json`. After `dot upgrade` or `:Lazy update`, commit the
+files it changed so your other machines get the same versions. Add `--verbose`
+to see every command.
 
 > [!WARNING]
 > Each run replaces `~/.config/nvim`. Edit the config in this repo, not the
