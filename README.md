@@ -172,8 +172,6 @@ remembered; `dot install docker` asks again.
   are gone.
   `rift`, `rift log` or `rift main` in the terminal opens Neovim straight into
   a view. Each install pulls rift's `main`.
-- **A repo on another machine:** `:Ferry` ([ferry][ferry]) edits it from the
-  Neovim on this one, so typing never waits for ssh.
 - **GitHub:** run `gh auth login` once, then `:Octo pr list`.
 
 ## Shell
@@ -223,7 +221,6 @@ Ideas not set up yet are in [canexplore.md](canexplore.md).
 [rustup]: https://rustup.rs/
 [scout]: https://github.com/Nikhil-Paleti/scout
 [rift]: https://github.com/Nikhil-Paleti/rift
-[ferry]: https://github.com/Nikhil-Paleti/ferry
 [scenery]: https://github.com/Nikhil-Paleti/scenery
 [orbstack]: https://orbstack.dev/
 [starship]: https://starship.rs/
