@@ -47,6 +47,28 @@ local function has_ty_config(dir, top)
   return false
 end
 
+local function venv_site_packages(venv_dir, py_ver)
+  if type(py_ver) == "string" and py_ver ~= "" then
+    local candidate = vim.fs.joinpath(venv_dir, "lib", "python" .. py_ver, "site-packages")
+    if vim.uv.fs_stat(candidate) then
+      return candidate
+    end
+  end
+  local lib = vim.fs.joinpath(venv_dir, "lib")
+  if not vim.uv.fs_stat(lib) then
+    return nil
+  end
+  for name, kind in vim.fs.dir(lib) do
+    if kind == "directory" and name:match("^python") then
+      local candidate = vim.fs.joinpath(lib, name, "site-packages")
+      if vim.uv.fs_stat(candidate) then
+        return candidate
+      end
+    end
+  end
+  return nil
+end
+
 -- ty's settings for a project at root, from the nearest pyrightconfig.json at or above it.
 -- Paths and globs are absolute: ty resolves relative ones in editor settings from Neovim's
 -- working folder, not the project's. Returns nil when there's nothing to hand over.
@@ -102,7 +124,18 @@ local function from_pyrightconfig(root)
   end
   if type(pyright.venv) == "string" and pyright.venv ~= "" then
     local venv_path = type(pyright.venvPath) == "string" and pyright.venvPath or "."
-    environment.python = absolute(vim.fs.joinpath(venv_path, pyright.venv))
+    local venv_dir = absolute(vim.fs.joinpath(venv_path, pyright.venv))
+    local cfg = read(vim.fs.joinpath(venv_dir, "pyvenv.cfg"))
+    if cfg and ("\n" .. cfg):find("\n%s*home%s*=") then
+      environment.python = venv_dir
+    else
+      -- Bazel's rules_python creates an empty pyvenv.cfg without a home key,
+      -- which ty rejects as a venv; fall back to its site-packages directory.
+      local site = venv_site_packages(venv_dir, pyright.pythonVersion)
+      if site then
+        add_path(site)
+      end
+    end
   end
   if type(pyright.pythonVersion) == "string" then
     environment["python-version"] = pyright.pythonVersion
